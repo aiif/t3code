@@ -71,7 +71,8 @@
     "relay:deploy": "node infra/personal-relay/scripts/deploy.mjs",
     "relay:pack": "node infra/personal-relay/scripts/build-npm-package.mjs",
     "relay:publish": "node scripts/publish-npm-package.mjs relay",
-    "release:fork": "node scripts/release-fork.mjs"
+    "release:fork": "node scripts/release-fork.mjs",
+    "release:fork:dry": "node scripts/release-fork.mjs --dry-run"
   },
   "devDependencies": {
     "@coderabbitai/config": "1.2.0",

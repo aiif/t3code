@@ -110,10 +110,23 @@ the run. This train is independent of the desktop/Android `v*.*.*` release tags.
 
 ## Cut a release
 
+Use the repository script instead of tagging by hand:
+
 ```sh
-git tag v0.1.10
-git push origin v0.1.10
+pnpm run release:fork -- --version 0.1.43
 ```
+
+It refuses a dirty worktree, pushes the current branch, creates `v0.1.43`, pushes the
+tag, and lets the tag start the **Fork release** workflow. Preview without changing
+anything with:
+
+```sh
+pnpm run release:fork:dry -- --version 0.1.43
+```
+
+Use `--macos` or `--no-macos` to set the workflow variable for that release. The tag
+push is the normal trigger; `--dispatch` is only a recovery path for a workflow that
+could not run from the tag. The script never reuses a local or remote tag.
 
 The fork release workflow builds and packages; it does not repeat the repository's
 quality checks. Let normal CI pass on the commit before tagging it. The tagged commit
