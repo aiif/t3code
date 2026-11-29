@@ -105,8 +105,8 @@ function main() {
   }
 
   console.log(`Releasing ${options.tag} from ${options.repo}.`);
-  enableWorkflow("Fork release", options);
-  enableWorkflow("Release desktop build", options);
+  enableWorkflow("release-fork.yml", options);
+  enableWorkflow("release-desktop.yml", options);
   if (options.macos !== undefined) {
     run(
       "gh",
