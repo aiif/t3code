@@ -35,6 +35,7 @@ import {
   AuthOrchestrationOperateScope,
   AuthProvidersManageScope,
   type AuthEnvironmentScope,
+  ARENA_WS_METHODS,
   type ScheduledTaskListResult,
   AuthSessionId,
   ClientConnectionMethod,
@@ -137,6 +138,7 @@ import * as ThreadLaunchService from "./orchestration-v2/ThreadLaunchService.ts"
 import * as ThreadMessageIntake from "./orchestration-v2/ThreadMessageIntake.ts";
 import * as DocumentText from "./provider/DocumentText.ts";
 import * as ScheduledTasks from "./scheduledTasks/ScheduledTaskService.ts";
+import * as Arenas from "./arena/ArenaService.ts";
 import * as SecretRequests from "./secrets/SecretRequests.ts";
 import * as GuestShareService from "./guest/GuestShareService.ts";
 import {
@@ -1501,6 +1503,7 @@ export const layerWsRpc = (
       const threadViewers = yield* ThreadViewers.ThreadViewers;
       const providerSessionManager = yield* ProviderSessionManager.ProviderSessionManagerV2;
       const scheduledTasks = yield* ScheduledTasks.ScheduledTaskService;
+      const arenas = yield* Arenas.ArenaService;
       const secretRequests = yield* SecretRequests.SecretRequests;
       const guestShares = yield* GuestShareService.GuestShareService;
       const pullRequests = yield* PullRequestService.PullRequestService;
@@ -2518,6 +2521,13 @@ export const layerWsRpc = (
           Effect.annotateCurrentSpan({ "scheduled_task.id": input.id }).pipe(
             Effect.andThen(scheduledTasks.getWebhookDelivery(input)),
           ),
+        [ARENA_WS_METHODS.list]: (input) => arenas.list(input),
+        [ARENA_WS_METHODS.get]: (input) => arenas.get(input),
+        [ARENA_WS_METHODS.create]: (input) => arenas.create(input),
+        [ARENA_WS_METHODS.decide]: (input) => arenas.decide(input),
+        [ARENA_WS_METHODS.setArchived]: (input) => arenas.setArchived(input),
+        [ARENA_WS_METHODS.delete]: (input) => arenas.delete(input).pipe(Effect.as({})),
+        [ARENA_WS_METHODS.subscribe]: (input) => arenas.subscribe(input),
         [WS_METHODS.serverProbe]: (_input) => Effect.succeed({}),
         [PERSONAL_WS_METHODS.relayStatus]: (_input) =>
           Effect.serviceOption(PersonalRelay.PersonalRelay).pipe(

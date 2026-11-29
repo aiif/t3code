@@ -1,4 +1,5 @@
 import {
+  ARENA_WS_METHODS,
   ORCHESTRATION_V2_WS_METHODS,
   PERSONAL_WS_METHODS,
   WS_METHODS,
@@ -277,6 +278,13 @@ const RPC_AGGREGATES = {
   [PERSONAL_WS_METHODS.forgetRelay]: "server",
   [PERSONAL_WS_METHODS.guestRoutes]: "server",
   [WS_METHODS.agentsList]: "agents",
+  [ARENA_WS_METHODS.list]: "arena",
+  [ARENA_WS_METHODS.get]: "arena",
+  [ARENA_WS_METHODS.create]: "arena",
+  [ARENA_WS_METHODS.decide]: "arena",
+  [ARENA_WS_METHODS.setArchived]: "arena",
+  [ARENA_WS_METHODS.delete]: "arena",
+  [ARENA_WS_METHODS.subscribe]: "arena",
 } as const satisfies Readonly<Record<WsRpcMethod, string>>;
 
 const RPC_SPAN_PREFIX = "ws.rpc";

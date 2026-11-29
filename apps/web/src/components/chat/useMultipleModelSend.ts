@@ -2,6 +2,7 @@ import { msg } from "gt-react";
 import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
 import { m } from "~/i18n/messages";
 import {
+  ArenaId,
   type EnvironmentId,
   type ModelSelection,
   type RuntimeMode,
@@ -12,7 +13,7 @@ import { deriveThreadTitleSeed } from "@t3tools/client-runtime/operations";
 import { settlePromise, squashAtomCommandFailure } from "@t3tools/client-runtime/state/runtime";
 import type { EnvironmentProject } from "@t3tools/client-runtime/state/shell";
 import { useNavigate } from "@tanstack/react-router";
-import { newMessageId } from "~/lib/utils";
+import { newMessageId, newThreadId } from "~/lib/utils";
 import { collapseExpandedComposerCursor } from "../../composer-logic";
 import {
   type ComposerThreadTarget,
@@ -24,7 +25,10 @@ import type { ComposerHandleRef } from "../../composerHandleContext";
 import { releaseDraftAttachments } from "../../lib/attachmentUploadQueue";
 import type { buildMessageContext } from "../../lib/composerContextRecords";
 import { appAtomRegistry } from "../../rpc/atomRegistry";
+import { arenaEnvironment } from "../../state/arena";
+import { environmentPresentations } from "../../state/presentation";
 import { threadEnvironment } from "../../state/threads";
+import { useAtomCommand } from "../../state/use-atom-command";
 import { useOrchestrationCommand } from "../../state/use-orchestration-command";
 import { buildThreadRouteParams } from "../../threadRoutes";
 import { DEFAULT_INTERACTION_MODE } from "../../types";
@@ -84,6 +88,7 @@ export function useMultipleModelSend(input: MultipleModelSendInput) {
   const startThreadTurn = useOrchestrationCommand(threadEnvironment.startTurn, {
     reportFailure: false,
   });
+  const createArena = useAtomCommand(arenaEnvironment.create, { reportFailure: false });
   const clearComposerDraftContent = useComposerDraftStore((store) => store.clearComposerContent);
   const fanoutSelectionsAtom = draftFanoutSelectionsAtom(routeThreadKey);
   const { sendInFlight: sendInFlightRef, uncertainSubmissions: uncertainSubmissionsRef } =
@@ -159,8 +164,35 @@ export function useMultipleModelSend(input: MultipleModelSendInput) {
           clearedDraftSnapshot &&
         appAtomRegistry.get(fanoutSelectionsAtom) === submittedSelections;
       setThreadError(threadId, null);
+      const candidateThreadIds = targets.map(() => newThreadId());
+      const arenaId = ArenaId.make(`arena:${newThreadId()}`);
+      let createdArenaId: ArenaId | null = null;
+      const arenaSupported =
+        appAtomRegistry.get(environmentPresentations.presentationsAtom).get(environmentId)
+          ?.serverConfig?.environment.capabilities.arena === true;
+      if (arenaSupported && targets.length >= 2) {
+        const created = await createArena({
+          environmentId,
+          input: {
+            arenaId,
+            projectId: project.id,
+            title: title.trim().length === 0 ? m(msg("Arena")) : title.slice(0, 200),
+            prompt: messageText,
+            baseRef: branch.trim().length === 0 ? null : branch,
+            runtimeMode,
+            interactionMode: DEFAULT_INTERACTION_MODE,
+            candidates: targets.map((target, index) => ({
+              threadId: candidateThreadIds[index]!,
+              modelSelection: target.selection,
+              label: target.label,
+              sortOrder: index,
+            })),
+          },
+        });
+        if (created._tag === "Success") createdArenaId = arenaId;
+      }
       const starts = Promise.all(
-        targets.map(async (target) => {
+        targets.map(async (target, index) => {
           const started = await startFanoutThread({
             retryKey: JSON.stringify([
               routeThreadKey,
@@ -168,6 +200,7 @@ export function useMultipleModelSend(input: MultipleModelSendInput) {
               target.selection.model,
             ]),
             model: target.selection.model,
+            threadId: candidateThreadIds[index]!,
             uncertainSubmissions: uncertainSubmissionsRef.current,
             start: (targetThreadId) => {
               return startThreadTurn({
@@ -217,7 +250,7 @@ export function useMultipleModelSend(input: MultipleModelSendInput) {
                 params: buildThreadRouteParams(scopeThreadRef(environmentId, threadId)),
               }),
           });
-          if (started) startedCount += 1;
+          if (started.started) startedCount += 1;
           else failedSelections.push(target.selection);
         }),
       );
@@ -225,7 +258,12 @@ export function useMultipleModelSend(input: MultipleModelSendInput) {
       resetLocalDispatch();
       releasedComposer = true;
       await starts;
-      if (startedCount > 0) {
+      if (createdArenaId !== null) {
+        void navigate({
+          to: "/arena/$environmentId/$arenaId",
+          params: { environmentId, arenaId: createdArenaId },
+        });
+      } else if (startedCount > 0) {
         toastManager.add(
           stackedThreadToast({
             type: "success",

@@ -25,6 +25,7 @@ import {
   AuthTerminalOperateScope,
   ORCHESTRATION_V2_WS_METHODS,
   PERSONAL_WS_METHODS,
+  ARENA_WS_METHODS,
   type OrchestrationV2Command,
   type OrchestrationV2ThreadLaunchInput,
   AuthTerminalReadScope,
@@ -256,6 +257,13 @@ export const RPC_REQUIRED_SCOPES = {
   [PERSONAL_WS_METHODS.saveRelay]: AuthSettingsWriteScope,
   [PERSONAL_WS_METHODS.forgetRelay]: AuthSettingsWriteScope,
   [PERSONAL_WS_METHODS.guestRoutes]: AuthOrchestrationReadScope,
+  [ARENA_WS_METHODS.list]: AuthOrchestrationReadScope,
+  [ARENA_WS_METHODS.get]: AuthOrchestrationReadScope,
+  [ARENA_WS_METHODS.subscribe]: AuthOrchestrationReadScope,
+  [ARENA_WS_METHODS.create]: AuthOrchestrationOperateScope,
+  [ARENA_WS_METHODS.decide]: AuthOrchestrationOperateScope,
+  [ARENA_WS_METHODS.setArchived]: AuthOrchestrationOperateScope,
+  [ARENA_WS_METHODS.delete]: AuthOrchestrationOperateScope,
 } as const satisfies Readonly<Record<WsRpcMethod, AuthEnvironmentScope>>;
 
 export function requiredScopeForRpcMethod(method: string): AuthEnvironmentScope {

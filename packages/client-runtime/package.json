@@ -215,6 +215,10 @@
       "types": "./src/state/agents.ts",
       "default": "./src/state/agents.ts"
     },
+    "./state/arena": {
+      "types": "./src/state/arena.ts",
+      "default": "./src/state/arena.ts"
+    },
     "./state/auth": {
       "types": "./src/state/auth.ts",
       "default": "./src/state/auth.ts"

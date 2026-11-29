@@ -1,4 +1,10 @@
-import { ArrowLeftIcon, ArrowRightIcon, ChartNoAxesColumnIcon, SettingsIcon } from "lucide-react";
+import {
+  ArrowLeftIcon,
+  ArrowRightIcon,
+  ChartNoAxesColumnIcon,
+  SettingsIcon,
+  TrophyIcon,
+} from "lucide-react";
 import type { ReactNode } from "react";
 import { T, useGT } from "gt-react";
 import { memo } from "react";
@@ -16,6 +22,7 @@ import { primaryServerKeybindingsAtom } from "../../state/server";
 import { cn } from "../../lib/utils";
 import { useIssuesSupported, usePullRequestsSupported } from "../../state/environments";
 import { usePrimaryEnvironmentId } from "../../state/environments";
+import { useArenaSupported } from "../../state/arena";
 import { useEnvironmentSessionState } from "../../state/session";
 import { T3Wordmark } from "../T3Wordmark";
 import {
@@ -250,6 +257,10 @@ const SidebarUtilityMenu = memo(function SidebarUtilityMenu() {
   const isOnUtilityPage = useLocation({
     select: (location) => isSidebarUtilityPage(location.pathname),
   });
+  const primaryEnvironmentId = usePrimaryEnvironmentId();
+  const primarySession = useEnvironmentSessionState(primaryEnvironmentId);
+  const arenaSupported =
+    useArenaSupported(primaryEnvironmentId) && primarySession.data?.personalGuest !== true;
   const pullRequestsSupported = usePullRequestsSupported();
   const issuesSupported = useIssuesSupported();
   const closeMobileSidebar = () => {
@@ -267,6 +278,10 @@ const SidebarUtilityMenu = memo(function SidebarUtilityMenu() {
   const handleIssuesClick = () => {
     closeMobileSidebar();
     void navigate({ to: "/issues", search: readIssueListPreferences() });
+  };
+  const handleArenaClick = () => {
+    closeMobileSidebar();
+    void navigate({ to: "/arena" });
   };
   const handleSettingsClick = () => {
     closeMobileSidebar();
@@ -315,6 +330,13 @@ const SidebarUtilityMenu = memo(function SidebarUtilityMenu() {
               icon={<IssueGlyph.issue />}
               label={gt("Issues", { $context: "sidebar link to the list of issues" })}
               onClick={handleIssuesClick}
+            />
+          ) : null}
+          {arenaSupported ? (
+            <SidebarUtilityItem
+              icon={<TrophyIcon />}
+              label={gt("Arena")}
+              onClick={handleArenaClick}
             />
           ) : null}
           <SidebarUtilityItem

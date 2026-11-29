@@ -80,13 +80,15 @@ export function draftSendState(routeKey: string) {
 export async function startFanoutThread(input: {
   readonly retryKey: string;
   readonly model: string;
+  /** The thread id chosen for this candidate, so its arena row is stable from the first try. */
+  readonly threadId?: ThreadId;
   readonly uncertainSubmissions: Map<string, ThreadId>;
   readonly start: (threadId: ThreadId) => Promise<AtomCommandResult<unknown, unknown>>;
   readonly openThread: (threadId: ThreadId) => void;
-}): Promise<boolean> {
+}): Promise<{ readonly started: boolean; readonly threadId: ThreadId }> {
   const { retryKey, uncertainSubmissions } = input;
   const uncertainThreadId = uncertainSubmissions.get(retryKey);
-  const targetThreadId = uncertainThreadId ?? newThreadId();
+  const targetThreadId = uncertainThreadId ?? input.threadId ?? newThreadId();
   let requestMayHaveStarted = false;
   try {
     if (uncertainThreadId) {
@@ -107,7 +109,7 @@ export async function startFanoutThread(input: {
       }
       throw error;
     }
-    return true;
+    return { started: true, threadId: targetThreadId };
   } catch (error) {
     if (requestMayHaveStarted && !uncertainSubmissions.has(retryKey)) {
       uncertainSubmissions.set(retryKey, targetThreadId);
@@ -156,7 +158,7 @@ export async function startFanoutThread(input: {
           : {}),
       }),
     );
-    return false;
+    return { started: false, threadId: targetThreadId };
   }
 }
 
@@ -346,6 +348,8 @@ export function restoreComposerDraft(
 
 export interface MultipleModelTarget {
   readonly selection: ModelSelection;
+  /** Stable across clients: the provider and model the user picked. */
+  readonly label: string;
   readonly text: string;
 }
 
@@ -381,6 +385,7 @@ export function resolveMultipleModelTargets(input: {
         selection.model,
         providerState.modelOptionsForDispatch,
       ),
+      label: `${provider.displayName} · ${selection.model}`,
       text: formatOutgoingPrompt({
         provider: provider.driverKind,
         model: selection.model,

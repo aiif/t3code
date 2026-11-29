@@ -1,5 +1,18 @@
 import { AgentsListError, AgentsListInput, AgentsListResult } from "./agentDefinition.ts";
 import {
+  ARENA_WS_METHODS,
+  ArenaCreateInput,
+  ArenaDecideInput,
+  ArenaDeleteInput,
+  ArenaError,
+  ArenaGetInput,
+  ArenaList,
+  ArenaListInput,
+  ArenaSetArchivedInput,
+  ArenaSubscribeInput,
+  Arena as ArenaRecord,
+} from "./arena.ts";
+import {
   OrchestrationV2SearchThreadError,
   OrchestrationV2SearchThreadInput,
   OrchestrationV2SearchThreadResult,
@@ -2463,6 +2476,49 @@ const WsAgentsListRpc = Rpc.make(WS_METHODS.agentsList, {
   error: Schema.Union([AgentsListError, EnvironmentAuthorizationError]),
 });
 
+const WsArenaListRpc = Rpc.make(ARENA_WS_METHODS.list, {
+  payload: ArenaListInput,
+  success: ArenaList,
+  error: Schema.Union([ArenaError, EnvironmentAuthorizationError]),
+});
+
+const WsArenaGetRpc = Rpc.make(ARENA_WS_METHODS.get, {
+  payload: ArenaGetInput,
+  success: ArenaRecord,
+  error: Schema.Union([ArenaError, EnvironmentAuthorizationError]),
+});
+
+const WsArenaCreateRpc = Rpc.make(ARENA_WS_METHODS.create, {
+  payload: ArenaCreateInput,
+  success: ArenaRecord,
+  error: Schema.Union([ArenaError, EnvironmentAuthorizationError]),
+});
+
+const WsArenaDecideRpc = Rpc.make(ARENA_WS_METHODS.decide, {
+  payload: ArenaDecideInput,
+  success: ArenaRecord,
+  error: Schema.Union([ArenaError, EnvironmentAuthorizationError]),
+});
+
+const WsArenaSetArchivedRpc = Rpc.make(ARENA_WS_METHODS.setArchived, {
+  payload: ArenaSetArchivedInput,
+  success: ArenaRecord,
+  error: Schema.Union([ArenaError, EnvironmentAuthorizationError]),
+});
+
+const WsArenaDeleteRpc = Rpc.make(ARENA_WS_METHODS.delete, {
+  payload: ArenaDeleteInput,
+  success: Schema.Struct({}),
+  error: Schema.Union([ArenaError, EnvironmentAuthorizationError]),
+});
+
+const WsArenaSubscribeRpc = Rpc.make(ARENA_WS_METHODS.subscribe, {
+  payload: ArenaSubscribeInput,
+  success: ArenaList,
+  error: Schema.Union([ArenaError, EnvironmentAuthorizationError]),
+  stream: true,
+});
+
 export const WsRpcGroup = RpcGroup.make(
   WsIssuesListRpc,
   WsIssuesDetailRpc,
@@ -2724,4 +2780,11 @@ export const WsRpcGroup = RpcGroup.make(
   WsOrchestrationV2SubscribeCommandOutputRpc,
   WsOrchestrationV2SubscribePromptSuggestionRpc,
   WsAgentsListRpc,
+  WsArenaListRpc,
+  WsArenaGetRpc,
+  WsArenaCreateRpc,
+  WsArenaDecideRpc,
+  WsArenaSetArchivedRpc,
+  WsArenaDeleteRpc,
+  WsArenaSubscribeRpc,
 ).middleware(RpcScopeAuthorization);
