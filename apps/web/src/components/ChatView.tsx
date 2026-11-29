@@ -353,6 +353,8 @@ import { useProactivePanels } from "../hooks/useProactivePanels";
 import { useIncrementalTimelineEntries } from "../hooks/useIncrementalTimelineEntries";
 import { useRightPanelSurfaceClose } from "../hooks/useRightPanelSurfaceClose";
 import { ComposerBannerStack, type ComposerBannerStackItem } from "./chat/ComposerBannerStack";
+import { useArenaDraftStore } from "../arenaDraftStore";
+import { TrophyIcon } from "lucide-react";
 import { modelFallbackBannerItem } from "./chat/ComposerUsageLimits";
 import { ComposerSurface } from "./chat/ComposerSurface";
 import { resolveThreadSyncPhase } from "../threadSync";
@@ -796,6 +798,8 @@ export default function ChatView(props: ChatViewProps) {
   const fanoutSelectionsAtom = draftFanoutSelectionsAtom(routeThreadKey);
   const { sendInFlight: sendInFlightRef } = draftSendState(routeThreadKey);
   const multipleModelSelections = useAtomValue(fanoutSelectionsAtom);
+  const arenaDraft = useArenaDraftStore((state) => state.keys.has(routeThreadKey));
+  const clearArenaDraft = useArenaDraftStore((state) => state.clear);
   const setMultipleModelSelections = (
     selections: SetStateAction<ReadonlyArray<ModelSelection> | null>,
   ) => {
@@ -2777,6 +2781,28 @@ export default function ChatView(props: ChatViewProps) {
     const extensionStatusItems = extensionStatusBanner === null ? [] : [extensionStatusBanner];
     const usageLimitsItems = usageLimitsBanner === null ? [] : [usageLimitsBanner];
     const projectCloneItems = projectCloneBannerItem === null ? [] : [projectCloneBannerItem];
+    const arenaItems: ComposerBannerStackItem[] =
+      arenaDraft && !isServerThread
+        ? [
+            {
+              id: "arena-draft",
+              variant: "info",
+              icon: <TrophyIcon />,
+              title: gt("Arena mode"),
+              description:
+                multipleModelSelections === null
+                  ? gt(
+                      "Select at least two models, then send. Shift-click adds or removes a model.",
+                    )
+                  : gt(
+                      "{count, plural, one {# model selected. Each starts in its own workspace. Use the model menu to change.} other {# models selected. Each starts in its own workspace. Use the model menu to change.}}",
+                      { count: multipleModelSelections.length },
+                    ),
+              dismissLabel: gt("Cancel arena mode"),
+              onDismiss: () => clearArenaDraft(routeThreadKey),
+            },
+          ]
+        : [];
     // An approval's feedback goes to that approval; the armed session waits for the next message.
     const freshSessionItems =
       freshSessionPending && activePendingApproval === null
@@ -2791,6 +2817,7 @@ export default function ChatView(props: ChatViewProps) {
         ...usageLimitsItems,
         ...projectCloneItems,
         ...freshSessionItems,
+        ...arenaItems,
         ...systemComposerBannerItems,
       ];
     }
@@ -3853,6 +3880,7 @@ export default function ChatView(props: ChatViewProps) {
                                     ? EMPTY_COMPOSER_BANNER_ITEMS
                                     : composerBannerItems
                                 }
+                                arenaMode={arenaDraft && !isServerThread}
                                 resumeCompactionTokens={resumeCompactionTokens}
                                 keepFullHistory={keepFullHistory}
                                 onToggleKeepFullHistory={toggleKeepFullHistoryStable}

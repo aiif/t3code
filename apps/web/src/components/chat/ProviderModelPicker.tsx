@@ -259,15 +259,9 @@ export const ProviderModelPicker = memo(function ProviderModelPicker(props: {
   const multipleLabel = selectedEntries
     ? selectedEntries.length === 0
       ? gt("Choose models")
-      : selectedEntries.length > 2
-        ? gt("{count, plural, one {{models}, {count} more} other {{models}, {count} more}}", {
-            models: selectedEntries
-              .slice(0, 2)
-              .map((selection) => selection.label)
-              .join(", "),
-            count: selectedEntries.length - 2,
-          })
-        : selectedEntries.map((selection) => selection.label).join(", ")
+      : selectedEntries.length === 1
+        ? selectedEntries[0]!.label
+        : gt("{count} models", { count: selectedEntries.length })
     : undefined;
   const allModelNames = selectedEntries
     ? selectedEntries.map((selection) => selection.fullLabel).join(", ") || gt("Choose models")

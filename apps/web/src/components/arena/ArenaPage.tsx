@@ -15,10 +15,20 @@ import { ArrowRightIcon, PlusIcon, TrophyIcon } from "lucide-react";
 import { appAtomRegistry } from "~/rpc/atomRegistry";
 import { draftFanoutSelectionsAtom } from "~/components/chat/chatViewSend";
 import { useNewThreadHandler } from "~/hooks/useHandleNewThread";
+import { usePrimarySettings } from "~/hooks/useSettings";
+import { providerInstanceEntriesFor } from "~/providerInstances";
 import { useArenaList, useArenaSupported } from "~/state/arena";
 import { useProjects, useQuietThreadShells } from "~/state/entities";
-import { useEnvironments, usePrimaryEnvironmentId } from "~/state/environments";
+import {
+  useEnvironmentProviders,
+  useEnvironments,
+  usePrimaryEnvironmentId,
+} from "~/state/environments";
 import { useEnvironmentSessionState } from "~/state/session";
+import { markArenaDraft } from "~/arenaDraftStore";
+import { resolveProvidersForCwd } from "@t3tools/client-runtime/providerSkills";
+import { stackedThreadToast, toastManager } from "../ui/toast";
+import { pickDefaultArenaSelections } from "./arenaModels";
 import { formatRelativeTimeLabel } from "~/timestampFormat";
 import { cn } from "~/lib/utils";
 import { Badge } from "../ui/badge";
@@ -38,14 +48,36 @@ export function ArenaPage() {
   const navigate = useNavigate();
   const primaryEnvironmentId = environments[0]?.environmentId ?? null;
   const mostRecentProject =
-    projects.filter((project) => project.archivedAt === null).at(-1) ?? null;
+    projects
+      .filter((project) => project.archivedAt === null && project.isScratch !== true)
+      .at(-1) ?? null;
   const presetEnvironmentId = mostRecentProject?.environmentId ?? primaryEnvironmentId;
   const presetArenaSupported = useArenaSupported(presetEnvironmentId);
   const latestList = useArenaList(presetArenaSupported ? presetEnvironmentId : null);
   const primarySession = useEnvironmentSessionState(usePrimaryEnvironmentId());
-  const presets = dedupeSelections(
-    latestList.data?.arenas[0]?.candidates.map((candidate) => candidate.modelSelection) ?? [],
+  const providersByEnvironment = useEnvironmentProviders();
+  const settings = usePrimarySettings();
+  const providerEnvironmentId = mostRecentProject?.environmentId ?? presetEnvironmentId;
+  const providerStatuses =
+    providerEnvironmentId === null
+      ? []
+      : resolveProvidersForCwd(
+          providersByEnvironment.get(providerEnvironmentId) ?? [],
+          mostRecentProject?.workspaceRoot ?? null,
+        );
+  const providerEntries = providerInstanceEntriesFor(
+    providerStatuses,
+    settings,
+    mostRecentProject?.id ?? null,
   );
+  const defaults = pickDefaultArenaSelections(
+    providerEntries,
+    mostRecentProject?.defaultModelSelection ?? null,
+  );
+  const presets = dedupeSelections([
+    ...(latestList.data?.arenas[0]?.candidates.map((candidate) => candidate.modelSelection) ?? []),
+    ...defaults,
+  ]).slice(0, 4);
 
   const projectByKey = new Map<string, EnvironmentProject>();
   for (const project of projects) {
@@ -54,19 +86,26 @@ export function ArenaPage() {
 
   const startArena = async () => {
     if (mostRecentProject === null) return;
+    if (presets.length < 2) {
+      toastManager.add(
+        stackedThreadToast({
+          type: "warning",
+          title: gt("Arena needs two models"),
+          description: gt("Enable at least two models in Settings → Providers, then try again."),
+        }),
+      );
+      return;
+    }
     const opened = await handleNewThread(
       scopeProjectRef(mostRecentProject.environmentId, mostRecentProject.id),
       { envMode: "worktree" },
     );
     if (opened === null) return;
-    if (presets.length >= 2) {
-      appAtomRegistry.set(
-        draftFanoutSelectionsAtom(
-          scopedThreadKey(scopeThreadRef(mostRecentProject.environmentId, opened.threadId)),
-        ),
-        presets,
-      );
-    }
+    const draftKey = scopedThreadKey(
+      scopeThreadRef(mostRecentProject.environmentId, opened.threadId),
+    );
+    markArenaDraft(draftKey);
+    appAtomRegistry.set(draftFanoutSelectionsAtom(draftKey), presets);
   };
 
   if (primarySession.data?.personalGuest === true) {
@@ -288,7 +327,7 @@ function ArenaOnboarding({
         </li>
         <li>
           <span className="font-medium text-foreground">2. </span>
-          {gt("Pick two or more models in a new thread's model picker (Shift-click).")}
+          {gt("New arena preselects two models. Add or remove models in the picker.")}
         </li>
         <li>
           <span className="font-medium text-foreground">3. </span>

@@ -395,6 +395,8 @@ export interface ChatComposerProps {
   isPreparingWorktree: boolean;
   canSteer: boolean;
   bannerItems: readonly ComposerBannerStackItem[];
+  /** An arena draft opens the multi-model picker once, so the selection is visible. */
+  arenaMode?: boolean;
   resumeCompactionTokens: number | null;
   /** The always-on context readout beside the footer controls; absent when nothing reports. */
   contextGauge?: ReactNode;
@@ -3122,6 +3124,13 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
     setIsComposerModelPickerOpen(true);
   };
   const openModelPickerStable = useStableCallback(openModelPicker);
+  const arenaPickerOpenedRef = useRef(false);
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- opens the multi-model picker once when an arena draft first appears, so its checkboxes are visible
+  useEffect(() => {
+    if (!props.arenaMode || arenaPickerOpenedRef.current) return;
+    arenaPickerOpenedRef.current = true;
+    openModelPickerStable();
+  }, [openModelPickerStable, props.arenaMode]);
 
   useImperativeHandle(
     composerRef,

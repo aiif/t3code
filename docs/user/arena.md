@@ -5,13 +5,17 @@ side by side so you can keep the best one.
 
 ## Start an arena
 
-1. Start a new thread in a Git project.
-2. Open the model picker and **Shift-click** two or more models. A regular click returns to one.
+1. Open **Arena** from the sidebar trophy and choose **New arena**.
+2. It opens a new worktree draft, preselects two models, and opens the model menu. Check two or
+   more models; Shift-click adds or removes one. A regular click returns to a single model.
 3. Choose the base branch and send.
 
 Each model starts a separate thread in its own worktree. When the send succeeds, T3 Code opens the
-arena. You can also open it later from the trophy icon in the sidebar footer, or from a candidate
-thread's **Arena** chip.
+arena. The draft keeps an **Arena mode** banner so it is clear that the send starts several agents.
+If the project has fewer than two usable models, T3 Code says so instead of opening a draft.
+
+You can also start from any new-thread draft by selecting two or more models, or open the arena
+later from the trophy icon in the sidebar footer or a candidate thread's **Arena** chip.
 
 The models share the prompt, runtime mode, and base branch. They do not share files or Git state.
 
