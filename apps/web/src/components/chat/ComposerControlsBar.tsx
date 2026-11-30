@@ -5,6 +5,7 @@ import type { ProviderInstanceEntry } from "../../providerInstances";
 import { type AppModelOption } from "../../modelSelection";
 import { useGT, useMessages } from "gt-react";
 import { CircleAlertIcon } from "lucide-react";
+import { ArenaModelPicker } from "./ArenaModelPicker";
 import { CompactComposerControlsMenu } from "./CompactComposerControlsMenu";
 import { ComposerControl } from "./ComposerControl";
 import {
@@ -75,6 +76,9 @@ export function ComposerControlsBar(props: {
   multipleModelsEnabled: boolean;
   multipleModelSelections: ChatComposerProps["multipleModelSelections"];
   onMultipleModelSelectionsChange: ChatComposerProps["onMultipleModelSelectionsChange"];
+  arenaDisabledReason?: string | null;
+  arenaPickerOpen: boolean;
+  onArenaPickerOpenChange: (open: boolean) => void;
   selectedModelSelection: ModelSelection;
   onProviderModelSelect: ChatComposerProps["onProviderModelSelect"];
   activeThreadModelSelection: ChatComposerProps["activeThreadModelSelection"];
@@ -119,6 +123,9 @@ export function ComposerControlsBar(props: {
     multipleModelsEnabled,
     multipleModelSelections,
     onMultipleModelSelectionsChange,
+    arenaDisabledReason,
+    arenaPickerOpen,
+    onArenaPickerOpenChange,
     selectedModelSelection,
     onProviderModelSelect,
     activeThreadModelSelection,
@@ -185,8 +192,33 @@ export function ComposerControlsBar(props: {
         },
       ]
     : [];
+  const showArenaPicker =
+    routeKind === "draft" && (multipleModelsEnabled || Boolean(arenaDisabledReason));
+  const hideSingleModelPicker =
+    showArenaPicker &&
+    (arenaPickerOpen || (multipleModelSelections !== null && multipleModelSelections.length >= 2));
+
+  const arenaModelPicker = showArenaPicker ? (
+    <ArenaModelPicker
+      environmentId={environmentId}
+      size={controlSize}
+      disabled={providerCatalogPending || isSendBusy}
+      disabledReason={arenaDisabledReason ?? null}
+      open={arenaPickerOpen}
+      onOpenChange={onArenaPickerOpenChange}
+      popupAlign={composerControlsCollapsed ? "start" : "end"}
+      instanceEntries={providerInstanceEntries}
+      modelOptionsByInstance={modelOptionsByInstance}
+      selectedModelSelection={selectedModelSelection}
+      multipleModelSelections={multipleModelSelections}
+      onMultipleModelSelectionsChange={onMultipleModelSelectionsChange}
+      onProviderModelSelect={onProviderModelSelect}
+      getModelDisabledReason={getModelDisabledReason}
+    />
+  ) : null;
+
   // Its own element, so typing (which rebuilds the controls around it) leaves it cached.
-  const composerModelPicker = (
+  const composerModelPicker = hideSingleModelPicker ? null : (
     <ComposerModelPicker
       environmentId={environmentId}
       workspaceCwd={props.workspaceCwd}
@@ -195,10 +227,6 @@ export function ComposerControlsBar(props: {
       // The trigger grows away from this edge when its model or effort label changes.
       popupAlign={composerControlsCollapsed ? "start" : "end"}
       disabled={providerCatalogPending || isSendBusy}
-      multipleModelsEnabled={multipleModelsEnabled}
-      multipleModelSelections={multipleModelSelections}
-      onMultipleModelSelectionsChange={onMultipleModelSelectionsChange}
-      selectedModelSelection={selectedModelSelection}
       onProviderModelSelect={onProviderModelSelect}
       activeInstanceId={
         providerCatalogPending
@@ -268,6 +296,7 @@ export function ComposerControlsBar(props: {
   ) : (
     <>
       {props.agentControl}
+      {arenaModelPicker}
       {composerModelPicker}
 
       <>

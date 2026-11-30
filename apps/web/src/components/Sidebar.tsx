@@ -2,7 +2,7 @@ import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
 import { msg, T, useGT, useMessages } from "gt-react";
 import { m } from "../i18n/messages";
 import { attachSidebarTree } from "../lib/sidebarTree";
-import { type EnvironmentId, type ScopedProjectRef } from "@t3tools/contracts";
+import { type ArenaId, type EnvironmentId, type ScopedProjectRef } from "@t3tools/contracts";
 import type { EnvironmentServerConfig } from "@t3tools/client-runtime/connection";
 import {
   dropThreadContext,
@@ -87,7 +87,7 @@ import {
   type MouseEvent as ReactMouseEvent,
   type ReactNode,
 } from "react";
-import { type AnyRouter, useRouter } from "@tanstack/react-router";
+import { type AnyRouter, useLocation, useRouter } from "@tanstack/react-router";
 
 import {
   isAtomCommandInterrupted,
@@ -162,6 +162,8 @@ import { threadEnvironment } from "../state/threads";
 import { useOlderSettledShelf, useOlderSettledShelfGrowth } from "../state/olderSettledShelf";
 import { useThreadSearch } from "../state/queries";
 import { useOrchestrationCommand } from "../state/use-orchestration-command";
+import { useAtomCommand } from "../state/use-atom-command";
+import { arenaEnvironment, useAllEnvironmentsArenas } from "../state/arena";
 import { readEnvironmentScope, useEnvironmentScope } from "../state/session";
 import { appAtomRegistry } from "../rpc/atomRegistry";
 import { canShareWithGuestAtom } from "./chat/guestShareAvailability";
@@ -260,7 +262,13 @@ import { SidebarContent, SidebarGroup, useSidebar } from "./ui/sidebar";
 import { SidebarChromeFooter, SidebarChromeHeader } from "./sidebar/SidebarChrome";
 import { SidebarBatchActionBar } from "./sidebar/SidebarBatchActionBar";
 import { SidebarHeaderIconButton, SidebarThreadHeader } from "./sidebar/SidebarThreadHeader";
-import { ArenaSidebarSection } from "./arena/ArenaSidebarSection";
+import {
+  parseArenaRoutePathname,
+  resolveSidebarArenaGrouping,
+  sidebarArenaKey,
+  type SidebarArenaGroup,
+} from "./sidebar/sidebarArena.logic";
+import { SidebarArenaRow } from "./sidebar/SidebarArenaRow";
 import { TooltipProvider } from "./ui/tooltip";
 import {
   composerDraftHasUserContent,
@@ -948,6 +956,20 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
   const updateThreadMetadata = useOrchestrationCommand(threadEnvironment.updateMetadata, {
     reportFailure: false,
   });
+  const setArenaArchived = useAtomCommand(arenaEnvironment.setArchived, { reportFailure: false });
+  const deleteArena = useAtomCommand(arenaEnvironment.delete, { reportFailure: false });
+  const arenasByEnvironment = useAllEnvironmentsArenas();
+  const [expandedArenaKeys, setExpandedArenaKeys] = useState<ReadonlySet<string>>(() => new Set());
+  const toggleArenaExpanded = useStableCallback((arenaKey: string) => {
+    setExpandedArenaKeys((current) => {
+      const next = new Set(current);
+      if (!next.delete(arenaKey)) next.add(arenaKey);
+      return next;
+    });
+  });
+  const activeArenaRoute = parseArenaRoutePathname(
+    useLocation({ select: (location) => location.pathname }),
+  );
   const regenerateThreadTitle = useOrchestrationCommand(threadEnvironment.regenerateTitle, {
     reportFailure: false,
   });
@@ -1126,10 +1148,29 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
             ? asLaunchingThread(thread)
             : thread,
         );
+  const arenaGrouping = resolveSidebarArenaGrouping({
+    threads: listedThreads,
+    arenasByEnvironment,
+  });
+  const activeArenaKey =
+    activeArenaRoute === null
+      ? null
+      : sidebarArenaKey(activeArenaRoute.environmentId, activeArenaRoute.arenaId);
+  const activeArenaGroup =
+    activeArenaKey === null
+      ? undefined
+      : [...arenaGrouping.groupByAnchorThreadKey.values()].find(
+          (group) => group.arenaKey === activeArenaKey,
+        );
   const routeRowThreadKey =
     routeThreadRef === null
       ? null
       : scopedThreadKey(resolveListedAncestorThreadRef(routeThreadRef, threads));
+  const activeCandidateArenaKey =
+    routeRowThreadKey === null
+      ? null
+      : (arenaGrouping.arenaKeyByCandidateThreadKey.get(routeRowThreadKey) ?? null);
+  const revealRowThreadKey = routeRowThreadKey ?? activeArenaGroup?.anchorThreadKey ?? null;
   const isSearchingThreads = threadSearchQuery.trim().length > 0;
   // The open draft's first send names its thread in place; a finalized draft reached by
   // navigation resolves through its redirect instead, and still reveals.
@@ -1141,12 +1182,13 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
   // already lists the row; the active row's ref callback scrolls to it.
   const { widensScope: revealWidensScope } = resolveSidebarRouteReveal({
     reveal: routeReveal,
-    routeKey: routeRowThreadKey,
+    routeKey: revealRowThreadKey,
     routeKeyInPlace,
     isSearching: isSearchingThreads,
     scopedProjectKeys: chosenScopeProjectKeys,
     delegatedUnderParent,
-    findThread: (key) => threads.find((candidate) => threadShellKey(candidate) === key),
+    findThread: (key) =>
+      arenaGrouping.threads.find((candidate) => threadShellKey(candidate) === key),
   });
   const projectScopeKeys = revealWidensScope ? [] : chosenProjectScopeKeys;
   const projectScopeKey = projectScopeKeys.length === 0 ? null : projectScopeKeys.join("\n");
@@ -1166,7 +1208,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     clearSelection();
     setPersistedProjectScopeKeys([]);
   }, [clearSelection, revealWidensScope, setPersistedProjectScopeKeys]);
-  const revealActiveRow = useActiveRowReveal(routeReveal, routeRowThreadKey, routeKeyInPlace);
+  const revealActiveRow = useActiveRowReveal(routeReveal, revealRowThreadKey, routeKeyInPlace);
   const showProjectEnvironments = projectGroupsSpanEnvironments(projectGroups);
   const scratchMachineLabelFor = (
     thread: Pick<SidebarThreadSummary, "environmentId" | "projectId">,
@@ -1357,9 +1399,9 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     serverConfigs,
     connectedEnvironmentIds,
     optimisticDrop,
-    threads: listedThreads,
+    threads: arenaGrouping.threads,
     delegatedUnderParent,
-    routeRowThreadKey,
+    routeRowThreadKey: revealRowThreadKey,
     folderGroups: boringSidebarEnabled
       ? scopedProjectGroups.length === 0
         ? // An archived project keeps a folder for its active threads, below the rest.
@@ -1482,6 +1524,77 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
       params: buildThreadRouteParams(threadRef),
     });
   };
+  const navigateToArena = useStableCallback((environmentId: EnvironmentId, arenaId: ArenaId) => {
+    if (useThreadSelectionStore.getState().selectedThreadKeys.size > 0) {
+      clearSelection();
+    }
+    if (isMobile) {
+      setOpenMobile(false);
+    }
+    void router.navigate({
+      to: "/arena/$environmentId/$arenaId",
+      params: { environmentId, arenaId },
+    });
+  });
+  const handleArenaContextMenu = useStableCallback(
+    (group: SidebarArenaGroup, position: { x: number; y: number }, source: ContextMenuSource) => {
+      const api = readLocalApi();
+      if (!api) return;
+      const expanded =
+        expandedArenaKeys.has(group.arenaKey) || activeCandidateArenaKey === group.arenaKey;
+      void (async () => {
+        const clicked = await settlePromise(() =>
+          api.contextMenu.show(
+            [
+              { id: "open", label: gt("Open comparison") },
+              { id: "toggle", label: expanded ? gt("Hide models") : gt("Show models") },
+              {
+                id: "archive",
+                label:
+                  group.arena.archivedAt === null ? gt("Archive arena") : gt("Unarchive arena"),
+              },
+              { id: "delete", label: gt("Delete arena"), icon: "trash" },
+            ],
+            position,
+            source,
+          ),
+        );
+        if (clicked._tag === "Failure") return;
+        switch (clicked.value) {
+          case "open":
+            navigateToArena(group.environmentId, group.arena.id);
+            return;
+          case "toggle":
+            toggleArenaExpanded(group.arenaKey);
+            return;
+          case "archive":
+            void setArenaArchived({
+              environmentId: group.environmentId,
+              input: {
+                arenaId: group.arena.id,
+                archived: group.arena.archivedAt === null,
+              },
+            });
+            return;
+          case "delete": {
+            const confirmed = await api.dialogs.confirm(
+              gt("Delete this arena? Its threads and branches stay."),
+              { variant: "destructive" },
+            );
+            if (!confirmed) return;
+            const deleted = await deleteArena({
+              environmentId: group.environmentId,
+              input: { arenaId: group.arena.id },
+            });
+            if (deleted._tag === "Success" && activeArenaKey === group.arenaKey) {
+              void router.navigate({ to: "/" });
+            }
+            return;
+          }
+        }
+      })();
+    },
+  );
 
   const handleThreadFileDrop = async (threadRef: ScopedThreadRef, files: File[]) => {
     const dropId = queuePendingFileDrop({ threadRef, files });
@@ -3408,7 +3521,6 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
           </SidebarGroup>
         }
       >
-        {!isSearchingThreads ? <ArenaSidebarSection /> : null}
         <SidebarGroup className="flex-1" role="presentation">
           {isSearchingThreads ? (
             threadSearchResults.length > 0 ? (
@@ -3588,6 +3700,39 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                         const threadKey = scopedThreadKey(
                           scopeThreadRef(thread.environmentId, thread.id),
                         );
+                        const arenaGroup = arenaGrouping.groupByAnchorThreadKey.get(threadKey);
+                        if (arenaGroup !== undefined) {
+                          const expanded =
+                            expandedArenaKeys.has(arenaGroup.arenaKey) ||
+                            activeCandidateArenaKey === arenaGroup.arenaKey;
+                          return (
+                            <SidebarArenaRow
+                              key={arenaGroup.arenaKey}
+                              sortableId={threadKey}
+                              group={arenaGroup}
+                              expanded={expanded}
+                              isActive={activeArenaKey === arenaGroup.arenaKey}
+                              isFolderRow={Boolean(folderRow)}
+                              navigationParent={
+                                folderRow ??
+                                (section === "working" ||
+                                section === "snoozed" ||
+                                section === "settled"
+                                  ? `shelf:${section}`
+                                  : undefined)
+                              }
+                              activeCandidateThreadKey={routeRowThreadKey}
+                              providerEntryByInstanceId={
+                                providerEntriesByEnvironment.get(arenaGroup.environmentId) ??
+                                EMPTY_PROVIDER_ENTRIES
+                              }
+                              onToggleExpand={toggleArenaExpanded}
+                              onOpenArena={navigateToArena}
+                              onOpenCandidate={navigateToThread}
+                              onContextMenu={handleArenaContextMenu}
+                            />
+                          );
+                        }
                         const isCard =
                           section === "active" || section === "pinned" || section === "working";
                         const rowVariant = folderRow

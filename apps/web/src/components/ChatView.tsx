@@ -353,7 +353,6 @@ import { useProactivePanels } from "../hooks/useProactivePanels";
 import { useIncrementalTimelineEntries } from "../hooks/useIncrementalTimelineEntries";
 import { useRightPanelSurfaceClose } from "../hooks/useRightPanelSurfaceClose";
 import { ComposerBannerStack, type ComposerBannerStackItem } from "./chat/ComposerBannerStack";
-import { useArenaDraftStore } from "../arenaDraftStore";
 import { TrophyIcon } from "lucide-react";
 import { modelFallbackBannerItem } from "./chat/ComposerUsageLimits";
 import { ComposerSurface } from "./chat/ComposerSurface";
@@ -798,8 +797,6 @@ export default function ChatView(props: ChatViewProps) {
   const fanoutSelectionsAtom = draftFanoutSelectionsAtom(routeThreadKey);
   const { sendInFlight: sendInFlightRef } = draftSendState(routeThreadKey);
   const multipleModelSelections = useAtomValue(fanoutSelectionsAtom);
-  const arenaDraft = useArenaDraftStore((state) => state.keys.has(routeThreadKey));
-  const clearArenaDraft = useArenaDraftStore((state) => state.clear);
   const setMultipleModelSelections = (
     selections: SetStateAction<ReadonlyArray<ModelSelection> | null>,
   ) => {
@@ -2782,24 +2779,19 @@ export default function ChatView(props: ChatViewProps) {
     const usageLimitsItems = usageLimitsBanner === null ? [] : [usageLimitsBanner];
     const projectCloneItems = projectCloneBannerItem === null ? [] : [projectCloneBannerItem];
     const arenaItems: ComposerBannerStackItem[] =
-      arenaDraft && !isServerThread
+      multipleModelSelections !== null && multipleModelSelections.length >= 2 && !isServerThread
         ? [
             {
               id: "arena-draft",
               variant: "info",
               icon: <TrophyIcon />,
               title: gt("Arena mode"),
-              description:
-                multipleModelSelections === null
-                  ? gt(
-                      "Select at least two models, then send. Shift-click adds or removes a model.",
-                    )
-                  : gt(
-                      "{count, plural, one {# model selected. Each starts in its own workspace. Use the model menu to change.} other {# models selected. Each starts in its own workspace. Use the model menu to change.}}",
-                      { count: multipleModelSelections.length },
-                    ),
-              dismissLabel: gt("Cancel arena mode"),
-              onDismiss: () => clearArenaDraft(routeThreadKey),
+              description: gt(
+                "{count, plural, one {# model selected. Each starts in its own workspace.} other {# models selected. Each starts in its own workspace.}}",
+                { count: multipleModelSelections.length },
+              ),
+              dismissLabel: gt("Exit arena mode"),
+              onDismiss: () => setMultipleModelSelectionsStable(null),
             },
           ]
         : [];
@@ -3826,6 +3818,9 @@ export default function ChatView(props: ChatViewProps) {
                                   serverConfig?.environment.capabilities
                                     .requiredWorktreeBootstrap === true
                                 }
+                                arenaDisabledReason={
+                                  !isGitRepo ? gt("Arena mode requires a Git project.") : null
+                                }
                                 onMultipleModelSelectionsChange={setMultipleModelSelectionsStable}
                                 composerRef={composerRef}
                                 composerDraftTarget={composerDraftTarget}
@@ -3880,7 +3875,6 @@ export default function ChatView(props: ChatViewProps) {
                                     ? EMPTY_COMPOSER_BANNER_ITEMS
                                     : composerBannerItems
                                 }
-                                arenaMode={arenaDraft && !isServerThread}
                                 resumeCompactionTokens={resumeCompactionTokens}
                                 keepFullHistory={keepFullHistory}
                                 onToggleKeepFullHistory={toggleKeepFullHistoryStable}

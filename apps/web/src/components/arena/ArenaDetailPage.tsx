@@ -10,7 +10,7 @@ import { scopeThreadRef } from "@t3tools/client-runtime/environment";
 import { useGT } from "gt-react";
 import { useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
-import { ArrowLeftIcon, ArchiveIcon, SquareIcon, Trash2Icon, TrophyIcon } from "lucide-react";
+import { ArchiveIcon, SquareIcon, Trash2Icon, TrophyIcon } from "lucide-react";
 
 import { buildThreadRouteParams } from "~/threadRoutes";
 import { readLocalApi } from "~/localApi";
@@ -174,7 +174,7 @@ function ArenaDetailContent({
     if (!confirmed) return;
     const result = await deleteArena({ environmentId, input: { arenaId: arena.id } });
     if (result._tag === "Success") {
-      void navigate({ to: "/arena" });
+      void navigate({ to: "/" });
     }
   };
 
@@ -184,10 +184,6 @@ function ArenaDetailContent({
       <div className="flex h-full min-h-0 flex-col overflow-auto">
         <header className="border-b px-4 py-4 md:px-6">
           <div className="flex min-w-0 flex-wrap items-start gap-3">
-            <Button variant="ghost" size="icon-sm" onClick={() => void navigate({ to: "/arena" })}>
-              <ArrowLeftIcon />
-              <span className="sr-only">{gt("Back to arenas")}</span>
-            </Button>
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-center gap-2">
                 <h1 className="min-w-0 truncate text-lg font-semibold">{arena.title}</h1>

@@ -375,6 +375,7 @@ export interface ChatComposerProps {
   draftId: DraftId | null;
   multipleModelSelections: ReadonlyArray<ModelSelection> | null;
   supportsMultipleModels: boolean;
+  arenaDisabledReason?: string | null;
   onMultipleModelSelectionsChange: React.Dispatch<
     React.SetStateAction<ReadonlyArray<ModelSelection> | null>
   >;
@@ -395,8 +396,6 @@ export interface ChatComposerProps {
   isPreparingWorktree: boolean;
   canSteer: boolean;
   bannerItems: readonly ComposerBannerStackItem[];
-  /** An arena draft opens the multi-model picker once, so the selection is visible. */
-  arenaMode?: boolean;
   resumeCompactionTokens: number | null;
   /** The always-on context readout beside the footer controls; absent when nothing reports. */
   contextGauge?: ReactNode;
@@ -525,6 +524,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
     draftId,
     multipleModelSelections,
     supportsMultipleModels,
+    arenaDisabledReason,
     onMultipleModelSelectionsChange: setMultipleModelSelections,
     activeThreadId,
     activeThread,
@@ -969,7 +969,9 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
   );
   const sendDisabledReason =
     externalSendDisabledReason ??
-    (multipleModelSelections?.length === 0 ? gt("Select at least one model.") : null) ??
+    (multipleModelSelections !== null && multipleModelSelections.length < 2
+      ? gt("Select at least 2 models for arena.")
+      : null) ??
     (activePendingProgress
       ? attachmentBlockReason
       : (attachmentBlockReason ??
@@ -1045,6 +1047,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
   const [isComposerFooterCompact, setIsComposerFooterCompact] = useState(false);
   const [isComposerPrimaryActionsCompact, setIsComposerPrimaryActionsCompact] = useState(false);
   const [isComposerModelPickerOpen, setIsComposerModelPickerOpen] = useState(false);
+  const [isArenaModelPickerOpen, setIsArenaModelPickerOpen] = useState(false);
   const isMobileViewport = useMediaQuery("max-sm");
   const isSoftwareKeyboardOpen = useSoftwareKeyboardOpen();
   const [isComposerFocused, setIsComposerFocused] = useState(false);
@@ -2001,7 +2004,11 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
         });
         if (applied) {
           setComposerHighlightedItemId(null);
-          setIsComposerModelPickerOpen(true);
+          if (routeKind === "draft" && multipleModelSelections !== null) {
+            setIsArenaModelPickerOpen(true);
+          } else {
+            setIsComposerModelPickerOpen(true);
+          }
         }
         return;
       }
@@ -2487,6 +2494,9 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
   if (composerControlsHidden && isComposerModelPickerOpen) {
     setIsComposerModelPickerOpen(false);
   }
+  if (composerControlsHidden && isArenaModelPickerOpen) {
+    setIsArenaModelPickerOpen(false);
+  }
   const collapsedComposerImagePreviews =
     standaloneComposerImages.length > 0 ? (
       <ComposerRestingImagePreviews
@@ -2563,6 +2573,9 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
       multipleModelsEnabled={routeKind === "draft" && supportsMultipleModels}
       multipleModelSelections={multipleModelSelections}
       onMultipleModelSelectionsChange={setMultipleModelSelections}
+      arenaDisabledReason={arenaDisabledReason ?? null}
+      arenaPickerOpen={isArenaModelPickerOpen}
+      onArenaPickerOpenChange={setIsArenaModelPickerOpen}
       selectedModelSelection={selectedModelSelection}
       onProviderModelSelect={onProviderModelSelect}
       activeThreadModelSelection={activeThreadModelSelection}
@@ -3121,16 +3134,13 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
       }
       setIsComposerFocused(true);
     }
-    setIsComposerModelPickerOpen(true);
+    if (routeKind === "draft" && multipleModelSelections !== null) {
+      setIsArenaModelPickerOpen(true);
+    } else {
+      setIsComposerModelPickerOpen(true);
+    }
   };
   const openModelPickerStable = useStableCallback(openModelPicker);
-  const arenaPickerOpenedRef = useRef(false);
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- opens the multi-model picker once when an arena draft first appears, so its checkboxes are visible
-  useEffect(() => {
-    if (!props.arenaMode || arenaPickerOpenedRef.current) return;
-    arenaPickerOpenedRef.current = true;
-    openModelPickerStable();
-  }, [openModelPickerStable, props.arenaMode]);
 
   useImperativeHandle(
     composerRef,
@@ -3212,6 +3222,14 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
         }
       },
       toggleModelPicker: () => {
+        if (routeKind === "draft" && multipleModelSelections !== null) {
+          if (isArenaModelPickerOpen) {
+            setIsArenaModelPickerOpen(false);
+          } else {
+            openModelPickerStable();
+          }
+          return;
+        }
         if (isComposerModelPickerOpen) {
           setIsComposerModelPickerOpen(false);
         } else {
@@ -3240,7 +3258,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
         trigger.click();
       },
       compactContext: compactThreadContextStable,
-      isModelPickerOpen: () => isComposerModelPickerOpen,
+      isModelPickerOpen: () => isComposerModelPickerOpen || isArenaModelPickerOpen,
       isCaretAtStart: () => {
         const range = composerEditorRef.current?.readSelectionRange();
         return range !== undefined && range.start === 0 && range.end === 0;
@@ -3391,6 +3409,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
       speechInput.freezesEditor,
       applyPromptReplacementStable,
       isComposerModelPickerOpen,
+      isArenaModelPickerOpen,
       openModelPickerStable,
       readComposerSnapshotStable,
       resetComposerTrigger,

@@ -1,9 +1,12 @@
 import { createArenaEnvironmentAtoms } from "@t3tools/client-runtime/state/arena";
-import type { ArenaId, EnvironmentId } from "@t3tools/contracts";
+import { useAtomValue } from "@effect/atom-react";
+import type { ArenaId, ArenaSummary, EnvironmentId } from "@t3tools/contracts";
+import { AsyncResult, Atom } from "effect/reactivity";
 
 import { connectionAtomRuntime } from "../connection/runtime";
-import { useEnvironment } from "./environments";
+import { environmentPresentations } from "./presentation";
 import { useEnvironmentQuery } from "./query";
+import { environmentSession } from "./session";
 
 const arenaEnvironment = createArenaEnvironmentAtoms(connectionAtomRuntime);
 
@@ -11,6 +14,31 @@ export { arenaEnvironment };
 
 function arenaListAtom(environmentId: EnvironmentId) {
   return arenaEnvironment.list({ environmentId, input: { includeArchived: true } });
+}
+
+const allEnvironmentsArenasAtom = Atom.make((get) => {
+  const configs = get(environmentPresentations.serverConfigsAtom);
+  const byEnvironment = new Map<EnvironmentId, ReadonlyArray<ArenaSummary>>();
+  for (const [environmentId, config] of configs) {
+    if (config.environment.capabilities.arena !== true) continue;
+    const session = AsyncResult.getOrElse(
+      get(environmentSession.sessionStateAtom(environmentId)),
+      () => null,
+    );
+    if (session?.personalGuest === true) continue;
+    const arenas = AsyncResult.getOrElse(get(arenaListAtom(environmentId)), () => null)?.arenas;
+    if (arenas && arenas.length > 0) {
+      byEnvironment.set(environmentId, arenas);
+    }
+  }
+  return byEnvironment;
+}).pipe(Atom.withLabel("all-environments-arenas"));
+
+export function useAllEnvironmentsArenas(): ReadonlyMap<
+  EnvironmentId,
+  ReadonlyArray<ArenaSummary>
+> {
+  return useAtomValue(allEnvironmentsArenasAtom);
 }
 
 export function useArenaList(environmentId: EnvironmentId | null) {
@@ -23,10 +51,4 @@ export function useArenaDetail(environmentId: EnvironmentId | null, arenaId: Are
       ? null
       : arenaEnvironment.detail({ environmentId, input: { arenaId } }),
   );
-}
-
-/** Whether the connected server serves arena.*; older servers hide the whole surface. */
-export function useArenaSupported(environmentId: EnvironmentId | null) {
-  const environment = useEnvironment(environmentId);
-  return environment?.serverConfig?.environment.capabilities.arena === true;
 }

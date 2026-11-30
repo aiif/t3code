@@ -1,7 +1,5 @@
-import { createFileRoute } from "@tanstack/react-router";
-
-import { ArenaPage } from "../components/arena/ArenaPage";
+import { Navigate, createFileRoute } from "@tanstack/react-router";
 
 export const Route = createFileRoute("/_chat/arena/")({
-  component: ArenaPage,
+  component: () => <Navigate to="/" replace />,
 });
