@@ -6,6 +6,7 @@ import {
   buildFlatArenaModelList,
   resolveInitialArenaSelections,
   toggleArenaModelSelection,
+  updateArenaCandidateOptions,
 } from "./arenaModelPicker.logic";
 
 function makeEntry(
@@ -129,4 +130,34 @@ it("pre-checks the active single model when opening fresh and toggles models up 
     modelOptionsByInstance: options,
   });
   assert.deepEqual(removed, [{ instanceId: claude.instanceId, model: "opus-4-6" }]);
+});
+
+it("updates options for a single arena candidate without disturbing the others", () => {
+  const codex = makeEntry("codex", "codex", [{ slug: "gpt-5.4", name: "GPT-5.4" }]);
+  const claude = makeEntry("claude", "claudeAgent", [
+    { slug: "opus-4-6", name: "Claude Opus 4.6" },
+  ]);
+  const entries = [codex, claude];
+  const options = new Map(entries.map((entry) => [entry.instanceId, entry.models]));
+
+  const updated = updateArenaCandidateOptions({
+    current: [
+      { instanceId: codex.instanceId, model: "gpt-5.4" },
+      { instanceId: claude.instanceId, model: "opus-4-6" },
+    ],
+    instanceId: claude.instanceId,
+    slug: "opus-4-6",
+    instanceEntries: entries,
+    modelOptionsByInstance: options,
+    options: [{ id: "effort", value: "max" }],
+  });
+
+  assert.deepEqual(updated, [
+    { instanceId: codex.instanceId, model: "gpt-5.4" },
+    {
+      instanceId: claude.instanceId,
+      model: "opus-4-6",
+      options: [{ id: "effort", value: "max" }],
+    },
+  ]);
 });

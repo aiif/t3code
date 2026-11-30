@@ -4,12 +4,14 @@ import {
   type ModelSelection,
   type ProviderDriverKind,
   type ProviderInstanceId,
+  type ProviderOptionSelection,
 } from "@t3tools/contracts";
-import { createModelSelection } from "@t3tools/shared/model";
+import { createModelSelection, withImplicitFastModeDefault } from "@t3tools/shared/model";
 import { rankModelPickerSearch } from "@t3tools/client-runtime/model-search";
 
 import { providerModelKey } from "~/modelOrdering";
 import { isProviderInstancePickerReady, type ProviderInstanceEntry } from "~/providerInstances";
+import { getProviderModelCapabilities } from "~/providerModels";
 import type { ModelEsque } from "./providerIconUtils";
 import { resolveModelPickerSelectedModel } from "./ModelPickerContent";
 
@@ -105,7 +107,32 @@ export function toggleArenaModelSelection(input: {
   if (input.current.length >= max) {
     return [...input.current];
   }
-  return [...input.current, createModelSelection(input.instanceId, input.slug)];
+  const defaultOptions = entry
+    ? withImplicitFastModeDefault(
+        getProviderModelCapabilities(entry.models, input.slug, entry.driverKind),
+        undefined,
+      )
+    : undefined;
+  return [...input.current, createModelSelection(input.instanceId, input.slug, defaultOptions)];
+}
+
+export function updateArenaCandidateOptions(input: {
+  readonly current: ReadonlyArray<ModelSelection>;
+  readonly instanceId: ProviderInstanceId;
+  readonly slug: string;
+  readonly instanceEntries: ReadonlyArray<ProviderInstanceEntry>;
+  readonly modelOptionsByInstance: ReadonlyMap<ProviderInstanceId, ReadonlyArray<ModelEsque>>;
+  readonly options: ReadonlyArray<ProviderOptionSelection> | undefined;
+}): ModelSelection[] {
+  const entry = input.instanceEntries.find(
+    (candidate) => candidate.instanceId === input.instanceId,
+  );
+  const modelOptions = input.modelOptionsByInstance.get(input.instanceId) ?? [];
+  return input.current.map((selection) =>
+    selectionMatchesArenaModel(selection, input.instanceId, input.slug, entry, modelOptions)
+      ? createModelSelection(selection.instanceId, selection.model, input.options)
+      : selection,
+  );
 }
 
 export function buildFlatArenaModelList(input: {

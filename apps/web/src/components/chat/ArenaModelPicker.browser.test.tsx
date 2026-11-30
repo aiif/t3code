@@ -5,6 +5,7 @@ import {
   ProviderInstanceId,
   type ModelSelection,
 } from "@t3tools/contracts";
+import { createModelCapabilities } from "@t3tools/shared/model";
 import { useState } from "react";
 import { expect, it } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
@@ -27,7 +28,29 @@ const entries = deriveProviderInstanceEntries([
     status: "ready" as const,
     auth: { status: "authenticated" as const },
     checkedAt: "2026-01-01T00:00:00.000Z",
-    models: [{ slug: "gpt-5.4", name: "GPT-5.4", isCustom: false, capabilities: {} }],
+    models: [
+      {
+        slug: "gpt-5.4",
+        name: "GPT-5.4",
+        isCustom: false,
+        capabilities: createModelCapabilities({
+          optionDescriptors: [
+            {
+              id: "effort",
+              label: "Effort",
+              type: "select",
+              role: "reasoning",
+              currentValue: "medium",
+              options: [
+                { id: "low", label: "Low" },
+                { id: "medium", label: "Medium", isDefault: true },
+                { id: "high", label: "High" },
+              ],
+            },
+          ],
+        }),
+      },
+    ],
     slashCommands: [],
     skills: [],
   },
@@ -41,7 +64,28 @@ const entries = deriveProviderInstanceEntries([
     status: "ready" as const,
     auth: { status: "authenticated" as const },
     checkedAt: "2026-01-01T00:00:00.000Z",
-    models: [{ slug: "opus-4-6", name: "Claude Opus 4.6", isCustom: false, capabilities: {} }],
+    models: [
+      {
+        slug: "opus-4-6",
+        name: "Claude Opus 4.6",
+        isCustom: false,
+        capabilities: createModelCapabilities({
+          optionDescriptors: [
+            {
+              id: "effort",
+              label: "Effort",
+              type: "select",
+              role: "reasoning",
+              currentValue: "medium",
+              options: [
+                { id: "medium", label: "Medium", isDefault: true },
+                { id: "max", label: "Max" },
+              ],
+            },
+          ],
+        }),
+      },
+    ],
     slashCommands: [],
     skills: [],
   },
@@ -49,8 +93,9 @@ const entries = deriveProviderInstanceEntries([
 
 const options = new Map(entries.map((entry) => [entry.instanceId, entry.models]));
 
-it("opens a flat cross-provider multi-select list and toggles arena mode without shift", async () => {
+it("opens a centered dialog with flat cross-provider models and per-model reasoning effort", async () => {
   __setClientSettingsForTests(DEFAULT_CLIENT_SETTINGS);
+  let latestMultiple: ReadonlyArray<ModelSelection> | null = null;
 
   function Harness() {
     const [open, setOpen] = useState(false);
@@ -70,7 +115,10 @@ it("opens a flat cross-provider multi-select list and toggles arena mode without
           modelOptionsByInstance={options}
           selectedModelSelection={single}
           multipleModelSelections={multiple}
-          onMultipleModelSelectionsChange={setMultiple}
+          onMultipleModelSelectionsChange={(next) => {
+            latestMultiple = next;
+            setMultiple(next);
+          }}
           onProviderModelSelect={(instanceId, model) => setSingle({ instanceId, model })}
         />
         {hideSingle ? null : <button type="button">Single Model A</button>}
@@ -85,24 +133,47 @@ it("opens a flat cross-provider multi-select list and toggles arena mode without
   expect(trigger.element().getAttribute("data-arena-active")).toBe("false");
   await trigger.click();
 
-  // Opening hides single model picker A and lists both providers' models flat together.
+  // Dialog opens centered with both providers flat together and hides A.
+  await expect.element(page.getByRole("dialog")).toBeVisible();
   await expect
     .element(screen.getByRole("button", { name: "Single Model A" }))
     .not.toBeInTheDocument();
+
   const gptCheckbox = page.getByRole("checkbox", { name: /GPT-5\.4/ });
   const claudeCheckbox = page.getByRole("checkbox", { name: /Claude Opus 4\.6/ });
   await expect.element(gptCheckbox).toHaveAttribute("aria-checked", "true");
   await expect.element(claudeCheckbox).toHaveAttribute("aria-checked", "false");
 
-  // Single click checks Claude Opus across providers without Shift.
+  // Checking Claude Opus checks it without Shift and focuses its reasoning effort levels.
   await claudeCheckbox.click();
   await expect.element(claudeCheckbox).toHaveAttribute("aria-checked", "true");
+  await page.getByRole("radio", { name: "Max" }).click();
 
-  // Confirming closes the popover, highlights the Arena trigger, and keeps A hidden.
+  // Switch focus back to GPT-5.4 via its candidate pill and set its effort to High.
+  await page
+    .getByRole("button", { name: /GPT-5\.4/ })
+    .first()
+    .click();
+  await page.getByRole("radio", { name: "High" }).click();
+
   await page.getByRole("button", { name: "Done" }).click();
+  await expect.element(page.getByRole("dialog")).not.toBeInTheDocument();
   await expect
     .element(screen.getByRole("button", { name: "Single Model A" }))
     .not.toBeInTheDocument();
+  expect(latestMultiple).toEqual([
+    {
+      instanceId: entries[0]!.instanceId,
+      model: "gpt-5.4",
+      options: [{ id: "effort", value: "high" }],
+    },
+    {
+      instanceId: entries[1]!.instanceId,
+      model: "opus-4-6",
+      options: [{ id: "effort", value: "max" }],
+    },
+  ]);
+
   const activeTrigger = screen.getByRole("button", { name: /Arena mode \(2 models\)/ });
   expect(activeTrigger.element().getAttribute("data-arena-active")).toBe("true");
 

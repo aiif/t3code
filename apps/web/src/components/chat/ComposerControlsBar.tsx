@@ -206,7 +206,6 @@ export function ComposerControlsBar(props: {
       disabledReason={arenaDisabledReason ?? null}
       open={arenaPickerOpen}
       onOpenChange={onArenaPickerOpenChange}
-      popupAlign={composerControlsCollapsed ? "start" : "end"}
       instanceEntries={providerInstanceEntries}
       modelOptionsByInstance={modelOptionsByInstance}
       selectedModelSelection={selectedModelSelection}
