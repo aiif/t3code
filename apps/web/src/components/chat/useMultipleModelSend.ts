@@ -258,6 +258,10 @@ export function useMultipleModelSend(input: MultipleModelSendInput) {
       resetLocalDispatch();
       releasedComposer = true;
       await starts;
+      // A new task starts in single-model mode; keep the arena only for retries.
+      if (failedSelections.length === 0) {
+        appAtomRegistry.set(fanoutSelectionsAtom, null);
+      }
       if (createdArenaId !== null) {
         void navigate({
           to: "/arena/$environmentId/$arenaId",

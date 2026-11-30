@@ -1,9 +1,16 @@
 import {
   scopedProjectKey,
+  scopedThreadKey,
   scopeProjectRef,
   scopeThreadRef,
 } from "@t3tools/client-runtime/environment";
-import { DEFAULT_SERVER_SETTINGS, type ScopedProjectRef, type ThreadId } from "@t3tools/contracts";
+import {
+  DEFAULT_SERVER_SETTINGS,
+  type EnvironmentId,
+  type ScopedProjectRef,
+  type ScopedThreadRef,
+  type ThreadId,
+} from "@t3tools/contracts";
 import { type AnyRouter, useRouter } from "@tanstack/react-router";
 import {
   composerDraftHasUserContent,
@@ -35,6 +42,7 @@ import {
   draftModelSelectionApplies,
   hasExplicitComposerModelSelection,
   resolveNewDraftStartFromOrigin,
+  resolveNewThreadCarryModelSelection,
   resolveNewThreadModelSelectionOverride,
   threadHasStarted,
 } from "../lib/chatThreadActions";
@@ -54,6 +62,8 @@ import { useThreadRouteTarget } from "./useThreadRouteTarget";
 import { readUnloadedThreadCount } from "../state/olderSettledShelf";
 import { resolveProjectDefaultProviderModelSelection } from "../providerInstances";
 import { resolveNewThreadModelSelection } from "@t3tools/shared/usageLimits";
+import { isArenaCandidateThread } from "../state/arena";
+import { draftFanoutSelectionsAtom } from "../state/draftSend";
 
 export const LAST_USED_PROJECT_STORAGE_KEY = "t3code:last-used-project:v1";
 export const lastUsedProjectKeySchema = Schema.NullOr(Schema.String);
@@ -83,12 +93,15 @@ function pickExplicitWorkspaceOptions(options: NewThreadWorkspaceOptions | undef
 }
 
 export function useNewThreadHandler() {
-  return createNewThreadHandler(useRouter());
+  return createNewThreadHandler(useRouter(), isArenaCandidateThread);
 }
 
 export type NewThreadHandler = ReturnType<typeof createNewThreadHandler>;
 
-export function createNewThreadHandler(router: AnyRouter) {
+export function createNewThreadHandler(
+  router: AnyRouter,
+  isArenaCandidateThread: (threadRef: ScopedThreadRef) => boolean = () => false,
+) {
   const getCurrentRouteTarget = () => {
     const currentRouteParams = router.state.matches[router.state.matches.length - 1]?.params ?? {};
     return resolveThreadRouteTarget(currentRouteParams);
@@ -152,7 +165,13 @@ export function createNewThreadHandler(router: AnyRouter) {
     const composerModelSelection = composerActiveProvider
       ? (carrySourceComposer?.modelSelectionByProvider[composerActiveProvider] ?? null)
       : null;
-    const carryModelSelection = composerModelSelection ?? carrySourceShell?.modelSelection ?? null;
+    const carryModelSelection = resolveNewThreadCarryModelSelection({
+      sourceIsArenaCandidate:
+        currentRouteTarget?.kind === "server" &&
+        isArenaCandidateThread(currentRouteTarget.threadRef),
+      composerSelection: composerModelSelection,
+      threadSelection: carrySourceShell?.modelSelection ?? null,
+    });
     const carryInteractionMode =
       carrySourceComposer?.interactionMode ??
       carrySourceShell?.interactionMode ??
@@ -232,6 +251,24 @@ export function createNewThreadHandler(router: AnyRouter) {
           ) > 0,
       });
     };
+    const resolveDefaultWorkspace = async (): Promise<NewThreadWorkspaceOptions> => {
+      const envMode = await resolveDefaultEnvMode();
+      return {
+        branch: null,
+        worktreePath: null,
+        envMode,
+        startFromOrigin: resolveNewDraftStartFromOrigin({
+          envMode,
+          newWorktreesStartFromOrigin: projectSettings.settings.newWorktreesStartFromOrigin,
+        }),
+      };
+    };
+    const clearDraftArenaSelections = (environmentId: EnvironmentId, threadId: ThreadId) => {
+      appAtomRegistry.set(
+        draftFanoutSelectionsAtom(scopedThreadKey(scopeThreadRef(environmentId, threadId))),
+        null,
+      );
+    };
     const logicalProjectKey = project
       ? deriveLogicalProjectKeyFromSettings(project, projectGroupingSettings)
       : scopedProjectKey(projectRef);
@@ -254,6 +291,8 @@ export function createNewThreadHandler(router: AnyRouter) {
     const hasWorktreePathOption = options?.worktreePath !== undefined;
     const hasEnvModeOption = options?.envMode !== undefined;
     const hasStartFromOriginOption = options?.startFromOrigin !== undefined;
+    const hasExplicitWorkspaceOption =
+      hasBranchOption || hasWorktreePathOption || hasEnvModeOption || hasStartFromOriginOption;
     const storedDraftThread = getDraftSessionByLogicalProjectKey(logicalProjectKey);
     const storedDraftThreadRef = storedDraftThread
       ? scopeThreadRef(storedDraftThread.environmentId, storedDraftThread.threadId)
@@ -283,49 +322,42 @@ export function createNewThreadHandler(router: AnyRouter) {
         const isDraftAlreadyOpen =
           currentRouteTarget?.kind === "draft" &&
           currentRouteTarget.draftId === emptyStoredDraftThread.draftId;
-        const hasExplicitWorkspaceOption =
-          hasBranchOption || hasWorktreePathOption || hasEnvModeOption || hasStartFromOriginOption;
-        let workspaceContext: NewThreadWorkspaceOptions | null = null;
-        if (hasExplicitWorkspaceOption) {
-          workspaceContext = pickExplicitWorkspaceOptions(options);
-        } else if (!isDraftAlreadyOpen) {
-          const defaultEnvMode = await resolveDefaultEnvMode();
-          if (abandonedSinceRequest()) {
-            return resultIfAbandoned();
-          }
-          // Concurrent calls may change the draft; stale resets, remaps, or navigation could clobber it.
-          const routeTargetNow = getCurrentRouteTarget();
-          const openedMeanwhile =
-            routeTargetNow?.kind === "draft" &&
-            routeTargetNow.draftId === emptyStoredDraftThread.draftId;
-          const promotedMeanwhile =
-            storedDraftThreadRef !== null && readThreadShell(storedDraftThreadRef) !== null;
-          const remappedMeanwhile =
-            getDraftSessionByLogicalProjectKey(logicalProjectKey)?.draftId !==
-            emptyStoredDraftThread.draftId;
-          const investedMeanwhile = composerDraftHasUserContent(
-            getComposerDraft(emptyStoredDraftThread.draftId),
-          );
-          if (openedMeanwhile || promotedMeanwhile || remappedMeanwhile || investedMeanwhile) {
-            return null;
-          }
-          workspaceContext = {
-            branch: null,
-            worktreePath: null,
-            envMode: defaultEnvMode,
-            startFromOrigin: resolveNewDraftStartFromOrigin({
-              envMode: defaultEnvMode,
-              newWorktreesStartFromOrigin: projectSettings.settings.newWorktreesStartFromOrigin,
-            }),
-          };
+        const workspaceContext = hasExplicitWorkspaceOption
+          ? pickExplicitWorkspaceOptions(options)
+          : await resolveDefaultWorkspace();
+        if (abandonedSinceRequest()) {
+          return resultIfAbandoned();
         }
-        if (workspaceContext) {
-          setDraftThreadContext(emptyStoredDraftThread.draftId, {
-            ...workspaceContext,
-            ...(!isDraftAlreadyOpen ? { runtimeMode: defaultRuntimeMode } : {}),
-            ...(carryInteractionMode ? { interactionMode: carryInteractionMode } : {}),
-          });
+        // Concurrent calls may change the draft; stale resets, remaps, or navigation could clobber it.
+        const routeTargetNow = getCurrentRouteTarget();
+        const openedMeanwhile =
+          routeTargetNow?.kind === "draft" &&
+          routeTargetNow.draftId === emptyStoredDraftThread.draftId;
+        const promotedMeanwhile =
+          storedDraftThreadRef !== null && readThreadShell(storedDraftThreadRef) !== null;
+        const remappedMeanwhile =
+          getDraftSessionByLogicalProjectKey(logicalProjectKey)?.draftId !==
+          emptyStoredDraftThread.draftId;
+        const investedMeanwhile = composerDraftHasUserContent(
+          getComposerDraft(emptyStoredDraftThread.draftId),
+        );
+        if (
+          (openedMeanwhile && !isDraftAlreadyOpen) ||
+          promotedMeanwhile ||
+          remappedMeanwhile ||
+          investedMeanwhile
+        ) {
+          return null;
         }
+        setDraftThreadContext(emptyStoredDraftThread.draftId, {
+          ...workspaceContext,
+          ...(!isDraftAlreadyOpen ? { runtimeMode: defaultRuntimeMode } : {}),
+          ...(carryInteractionMode ? { interactionMode: carryInteractionMode } : {}),
+        });
+        clearDraftArenaSelections(
+          emptyStoredDraftThread.environmentId,
+          emptyStoredDraftThread.threadId,
+        );
         const storedDraft = getComposerDraft(emptyStoredDraftThread.draftId);
         const storedDraftHasExplicitModelPick = hasExplicitComposerModelSelection(storedDraft);
         if (!storedDraftHasExplicitModelPick) {
@@ -339,7 +371,7 @@ export function createNewThreadHandler(router: AnyRouter) {
             });
           }
         }
-        // Remapping physical projects clears workspace context; preserve the branch and worktree.
+        // Remapping physical projects clears workspace context; keep the resolved workspace on the draft.
         setLogicalProjectDraftThreadId(
           logicalProjectKey,
           projectRef,
@@ -379,26 +411,31 @@ export function createNewThreadHandler(router: AnyRouter) {
       latestActiveDraftThread.promotedTo == null &&
       !composerDraftHasUserContent(getComposerDraft(currentRouteTarget.draftId))
     ) {
-      if (
-        hasBranchOption ||
-        hasWorktreePathOption ||
-        hasEnvModeOption ||
-        hasStartFromOriginOption
-      ) {
-        setDraftThreadContext(currentRouteTarget.draftId, pickExplicitWorkspaceOptions(options));
-      }
-      setLogicalProjectDraftThreadId(logicalProjectKey, projectRef, currentRouteTarget.draftId, {
-        threadId: latestActiveDraftThread.threadId,
-        createdAt: latestActiveDraftThread.createdAt,
-        runtimeMode: latestActiveDraftThread.runtimeMode,
-        interactionMode: latestActiveDraftThread.interactionMode,
-        ...pickExplicitWorkspaceOptions(options),
-      });
-      seedPrompt(currentRouteTarget.draftId);
-      return Promise.resolve({
-        draftId: currentRouteTarget.draftId,
-        threadId: latestActiveDraftThread.threadId,
-      });
+      return (async () => {
+        const workspaceContext = hasExplicitWorkspaceOption
+          ? pickExplicitWorkspaceOptions(options)
+          : await resolveDefaultWorkspace();
+        if (abandonedSinceRequest()) {
+          return resultIfAbandoned();
+        }
+        setDraftThreadContext(currentRouteTarget.draftId, workspaceContext);
+        setLogicalProjectDraftThreadId(logicalProjectKey, projectRef, currentRouteTarget.draftId, {
+          threadId: latestActiveDraftThread.threadId,
+          createdAt: latestActiveDraftThread.createdAt,
+          runtimeMode: latestActiveDraftThread.runtimeMode,
+          interactionMode: latestActiveDraftThread.interactionMode,
+          ...workspaceContext,
+        });
+        clearDraftArenaSelections(
+          latestActiveDraftThread.environmentId,
+          latestActiveDraftThread.threadId,
+        );
+        seedPrompt(currentRouteTarget.draftId);
+        return {
+          draftId: currentRouteTarget.draftId,
+          threadId: latestActiveDraftThread.threadId,
+        };
+      })();
     }
 
     const draftId = newDraftId();

@@ -218,6 +218,26 @@ export function resolveDraftEnvModeAfterBranchChange(input: {
   return "local";
 }
 
+/**
+ * An arena forces its worktree for the launch, not for the draft. Picking the
+ * arena's base branch must not leave the draft in New worktree mode.
+ */
+export function resolveDraftEnvModeForBranchSelection(input: {
+  forceNewWorktree: boolean;
+  draftEnvMode: EnvMode | undefined;
+  effectiveEnvMode: EnvMode;
+  nextWorktreePath: string | null;
+  currentWorktreePath: string | null;
+}): EnvMode {
+  return resolveDraftEnvModeAfterBranchChange({
+    nextWorktreePath: input.nextWorktreePath,
+    currentWorktreePath: input.currentWorktreePath,
+    effectiveEnvMode: input.forceNewWorktree
+      ? (input.draftEnvMode ?? "local")
+      : input.effectiveEnvMode,
+  });
+}
+
 export function resolveBranchToolbarValue(input: {
   envMode: EnvMode;
   activeWorktreePath: string | null;

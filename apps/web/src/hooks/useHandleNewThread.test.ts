@@ -141,6 +141,7 @@ vi.mock("../rpc/atomRegistry", () => ({
       atom === "connected-environment-ids"
         ? testState.connectedEnvironmentIds
         : testServerConfigs(),
+    set: () => undefined,
   },
 }));
 
@@ -155,6 +156,8 @@ vi.mock("@t3tools/client-runtime/environment", () => ({
     `${ref.environmentId}:${ref.projectId}`,
   scopeProjectRef: (environmentId: string, projectId: string) => ({ environmentId, projectId }),
   scopeThreadRef: (environmentId: string, threadId: string) => ({ environmentId, threadId }),
+  scopedThreadKey: (ref: { environmentId: string; threadId: string }) =>
+    `${ref.environmentId}:${ref.threadId}`,
 }));
 vi.mock("@t3tools/contracts", () => ({
   DEFAULT_RUNTIME_MODE: "default",
@@ -244,6 +247,7 @@ vi.mock("../state/olderSettledShelf", () => ({ readUnloadedThreadCount: () => 0 
 vi.mock("../state/presentation", () => ({
   environmentSummaries: { connectedEnvironmentIdsAtom: "connected-environment-ids" },
 }));
+vi.mock("../state/arena", () => ({ isArenaCandidateThread: () => false }));
 vi.mock("../state/server", () => ({
   environmentServerConfigsAtom: {},
   primaryServerSettingsAtom: "primary-settings",
@@ -384,6 +388,26 @@ describe("useNewThreadHandler", () => {
     expect(testState.draftStore.setPrompt).toHaveBeenCalledWith(
       "draft-open",
       "Read the playbook. ",
+    );
+  });
+
+  it("resets an empty draft that is already open to the project's default workspace", async () => {
+    testState.reset(null);
+    testState.openEmptyDraft("draft-open");
+
+    await useNewThreadHandler()({
+      environmentId: "environment-ssh",
+      projectId: "project-remote",
+    } as never);
+
+    expect(testState.draftStore.setDraftThreadContext).toHaveBeenCalledWith(
+      "draft-open",
+      expect.objectContaining({
+        branch: null,
+        worktreePath: null,
+        envMode: "local",
+        startFromOrigin: false,
+      }),
     );
   });
 

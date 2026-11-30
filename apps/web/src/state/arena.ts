@@ -1,9 +1,10 @@
 import { createArenaEnvironmentAtoms } from "@t3tools/client-runtime/state/arena";
 import { useAtomValue } from "@effect/atom-react";
-import type { ArenaId, ArenaSummary, EnvironmentId } from "@t3tools/contracts";
+import type { ArenaId, ArenaSummary, EnvironmentId, ThreadId } from "@t3tools/contracts";
 import { AsyncResult, Atom } from "effect/reactivity";
 
 import { connectionAtomRuntime } from "../connection/runtime";
+import { appAtomRegistry } from "../rpc/atomRegistry";
 import { environmentPresentations } from "./presentation";
 import { useEnvironmentQuery } from "./query";
 import { environmentSession } from "./session";
@@ -39,6 +40,17 @@ export function useAllEnvironmentsArenas(): ReadonlyMap<
   ReadonlyArray<ArenaSummary>
 > {
   return useAtomValue(allEnvironmentsArenasAtom);
+}
+
+/** A click-time check; callers must not subscribe every composer to arena updates. */
+export function isArenaCandidateThread(input: {
+  readonly environmentId: EnvironmentId;
+  readonly threadId: ThreadId;
+}): boolean {
+  const arenas = appAtomRegistry.get(allEnvironmentsArenasAtom);
+  return (arenas.get(input.environmentId) ?? []).some((arena) =>
+    arena.candidates.some((candidate) => candidate.threadId === input.threadId),
+  );
 }
 
 export function useArenaList(environmentId: EnvironmentId | null) {

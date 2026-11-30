@@ -60,7 +60,7 @@ import {
   resolveBranchToolbarValue,
   resolveConfirmedSelectedRef,
   resolveDefaultWorktreeBaseBranch,
-  resolveDraftEnvModeAfterBranchChange,
+  resolveDraftEnvModeForBranchSelection,
   resolveEffectiveEnvMode,
   sanitizeNewRefName,
   shouldIncludeBranchPickerItem,
@@ -235,10 +235,12 @@ export function BranchToolbarBranchSelector({
       onActiveThreadBranchOverrideChange?.(branch);
       return true;
     }
-    const nextDraftEnvMode = resolveDraftEnvModeAfterBranchChange({
+    const nextDraftEnvMode = resolveDraftEnvModeForBranchSelection({
+      forceNewWorktree,
+      draftEnvMode: draftThread?.envMode,
+      effectiveEnvMode,
       nextWorktreePath: worktreePath,
       currentWorktreePath: activeWorktreePath,
-      effectiveEnvMode,
     });
     setDraftThreadContext(draftId ?? threadRef, {
       branch,

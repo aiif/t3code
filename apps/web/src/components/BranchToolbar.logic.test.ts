@@ -12,6 +12,7 @@ import {
   isWorktreeChangeBlocked,
   resolveBranchSelectionTarget,
   resolveDraftEnvModeAfterBranchChange,
+  resolveDraftEnvModeForBranchSelection,
   resolveEffectiveEnvMode,
   resolveBranchToolbarPrBranch,
   resolveConfirmedSelectedRef,
@@ -57,6 +58,44 @@ describe("resolveDraftEnvModeAfterBranchChange", () => {
         nextWorktreePath: "/repo/.t3/worktrees/feature-a",
         currentWorktreePath: null,
         effectiveEnvMode: "local",
+      }),
+    ).toBe("worktree");
+  });
+});
+
+describe("resolveDraftEnvModeForBranchSelection", () => {
+  it("keeps a local draft local when arena mode forces a worktree base branch", () => {
+    expect(
+      resolveDraftEnvModeForBranchSelection({
+        forceNewWorktree: true,
+        draftEnvMode: "local",
+        effectiveEnvMode: "worktree",
+        nextWorktreePath: null,
+        currentWorktreePath: null,
+      }),
+    ).toBe("local");
+  });
+
+  it("keeps a draft that already chose a worktree in worktree mode", () => {
+    expect(
+      resolveDraftEnvModeForBranchSelection({
+        forceNewWorktree: true,
+        draftEnvMode: "worktree",
+        effectiveEnvMode: "worktree",
+        nextWorktreePath: null,
+        currentWorktreePath: null,
+      }),
+    ).toBe("worktree");
+  });
+
+  it("still follows the chosen mode when no arena forces a worktree", () => {
+    expect(
+      resolveDraftEnvModeForBranchSelection({
+        forceNewWorktree: false,
+        draftEnvMode: "local",
+        effectiveEnvMode: "worktree",
+        nextWorktreePath: null,
+        currentWorktreePath: null,
       }),
     ).toBe("worktree");
   });

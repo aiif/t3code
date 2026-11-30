@@ -56,6 +56,15 @@ export function resolveNewThreadModelSelectionOverride(input: {
   );
 }
 
+/** Arena candidates are a comparison pick, not the model the next task starts with. */
+export function resolveNewThreadCarryModelSelection(input: {
+  readonly sourceIsArenaCandidate: boolean;
+  readonly composerSelection: ModelSelection | null;
+  readonly threadSelection: ModelSelection | null;
+}): ModelSelection | null {
+  return input.sourceIsArenaCandidate ? null : (input.composerSelection ?? input.threadSelection);
+}
+
 export function hasExplicitComposerModelSelection(
   draft: ComposerModelSelectionState | null | undefined,
 ): boolean {
