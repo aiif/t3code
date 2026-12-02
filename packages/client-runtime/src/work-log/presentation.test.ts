@@ -5,6 +5,7 @@ import * as DateTime from "effect/DateTime";
 
 import {
   resolveWorkEntryToolPresentation,
+  summarizeToolGroup,
   toolItemForDisplay,
   type WorkLogPresentationEntry,
   workEntryIndicatesToolFailure,
@@ -34,6 +35,60 @@ function commandItem(
     ...fields,
   };
 }
+
+function dynamicToolItem(toolName: string, input: unknown): OrchestrationV2TurnItem {
+  return {
+    id: TurnItemId.make(`dynamic-${toolName}`),
+    threadId: ThreadId.make("thread"),
+    runId: null,
+    nodeId: null,
+    providerThreadId: null,
+    providerTurnId: null,
+    nativeItemRef: null,
+    parentItemId: null,
+    ordinal: 1,
+    status: "completed",
+    title: null,
+    startedAt: null,
+    completedAt: null,
+    updatedAt: DateTime.makeUnsafe("2026-09-08T00:00:00.000Z"),
+    type: "dynamic_tool",
+    toolName,
+    input,
+  };
+}
+
+function workEntry(item: OrchestrationV2TurnItem): WorkLogPresentationEntry {
+  return {
+    id: `work-${item.id}`,
+    createdAt: "2026-01-01T00:00:00.000Z",
+    label: item.type === "dynamic_tool" ? (item.toolName ?? "Tool") : "Tool",
+    tone: "tool",
+    itemType: item.type,
+    toolLifecycleStatus: "completed",
+    structuredPayload: item,
+  };
+}
+
+describe("summarizeToolGroup skills", () => {
+  it("names a loaded skill instead of counting it as a generic tool", () => {
+    expect(
+      summarizeToolGroup([workEntry(dynamicToolItem("Skill", { skill: "review" }))]).summary,
+    ).toBe("Used skill review");
+    expect(
+      summarizeToolGroup([workEntry(dynamicToolItem("skill", { id: "deploy" }))]).summary,
+    ).toBe("Used skill deploy");
+  });
+
+  it("joins several skills into one clause", () => {
+    expect(
+      summarizeToolGroup([
+        workEntry(dynamicToolItem("Skill", { skill: "review" })),
+        workEntry(dynamicToolItem("Skill", { skill: "deploy" })),
+      ]).summary,
+    ).toBe("Used skills review and deploy");
+  });
+});
 
 describe("workEntryIndicatesToolFailure", () => {
   const base = {

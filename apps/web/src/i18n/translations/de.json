@@ -918,6 +918,7 @@
   "de377e9ebfd7e1f2": "Gedanke (×{count})",
   "eb3de8871016043c": "{count, plural, =1 {Integration {names} verwendet} other {Integrationen {names} verwendet}}",
   "7ed2bff150997c76": "{names} verwendet",
+  "bbe8348eddf57b83": "{count, plural, =1 {Skill {names} verwendet} other {Skills {names} verwendet}}",
   "7136ebec3019a2ed": "{count, plural, one {{count} weitere Aktion ausgeführt} other {{count} weitere Aktionen ausgeführt}}",
   "551df12aeaf5ba83": "{status, select, inProgress {Pull Request wird verknüpft} completed {Pull Request verknüpft} failed {Pull Request konnte nicht verknüpft werden} declined {Verknüpfen eines Pull Requests abgelehnt} stopped {Verknüpfen eines Pull Requests abgebrochen} other {Pull Request wird verknüpft}}",
   "cbb12c435f68cb2f": "{status, select, inProgress {{changeRequest} #{number} wird verknüpft} completed {{changeRequest} #{number} verknüpft} failed {{changeRequest} #{number} konnte nicht verknüpft werden} declined {Verknüpfen von {changeRequest} #{number} abgelehnt} stopped {Verknüpfen von {changeRequest} #{number} abgebrochen} other {{changeRequest} #{number} wird verknüpft}}",
@@ -4302,6 +4303,14 @@
       "v": "v"
     }
   ],
+  "7818fdf5fd6760b1": "Skills und MCP",
+  "827cda71dae15d46": "{count, plural, one {# Skill verfügbar} other {# Skills verfügbar}}",
+  "3d75b7d41e795643": "Angefordert",
+  "873b23f814911396": "{count, plural, one {Einmal geladen} other {# Mal geladen}}",
+  "26f13ae7bf4c3c10": "Im Thread erwähnt. Der Provider hat das Laden nicht gemeldet.",
+  "da7affde2471d9db": "Auch im Thread erwähnt",
+  "17b4228bbd8273f1": "Skill-Anweisungen öffnen",
+  "cc8e697f1ee6e13d": "{count, plural, one {Einmal in diesem Thread aufgerufen} other {# Mal in diesem Thread aufgerufen}}",
   "e58a1d884fa1d8f2": "Thread-Details",
   "43c5fbd02c6f330a": "Weniger anzeigen",
   "de45b075b016cb14": [

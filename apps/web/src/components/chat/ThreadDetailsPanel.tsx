@@ -4,6 +4,7 @@ import type {
   ProjectId,
   ProjectScript,
   ResolvedKeybindingsConfig,
+  ServerProviderSkill,
   ThreadId,
 } from "@t3tools/contracts";
 
@@ -43,6 +44,8 @@ import { ThreadDetailsThreadPrRows } from "./ThreadDetailsPrRows";
 import { cn } from "../../lib/utils";
 import { SlidersHorizontalIcon } from "lucide-react";
 import { ThreadDetailsControl } from "./ThreadDetailsControl";
+import { ThreadCapabilitiesPanel } from "./ThreadCapabilitiesPanel";
+import type { ThreadCapabilityEntry } from "./threadCapabilities.logic";
 import {
   THREAD_DETAILS_PANEL_ICON_CLASS,
   THREAD_DETAILS_PANEL_LABEL_CLASS,
@@ -93,6 +96,8 @@ interface ThreadDetailsPanelProps extends Pick<
   ) => Promise<ProjectScriptActionResult>;
   onDeleteProjectScript: (scriptId: string) => Promise<ProjectScriptActionResult>;
   usage: ThreadDetailsUsageInput;
+  skills: ReadonlyArray<ServerProviderSkill>;
+  timelineEntries: ReadonlyArray<ThreadCapabilityEntry>;
 }
 
 export function ThreadDetailsPanel(props: ThreadDetailsPanelProps) {
@@ -313,6 +318,15 @@ export function ThreadDetailsPanel(props: ThreadDetailsPanelProps) {
 
               {density === "full" && !props.draftId && visible.servers ? (
                 <ThreadServersPanel environmentId={props.environmentId} threadId={props.threadId} />
+              ) : null}
+
+              {density !== "essential" && !props.draftId && visible.capabilities ? (
+                <ThreadCapabilitiesPanel
+                  environmentId={props.environmentId}
+                  threadId={props.threadId}
+                  skills={props.skills}
+                  entries={props.timelineEntries}
+                />
               ) : null}
 
               {density === "full" && !props.draftId && visible.automations ? (

@@ -1,8 +1,36 @@
 import { describe, expect, it } from "vite-plus/test";
 
-import { classifyToolActivity, dynamicToolSurface, mergeToolActivityData } from "./toolActivity.ts";
+import {
+  classifyToolActivity,
+  dynamicToolSurface,
+  mcpServerName,
+  mergeToolActivityData,
+  skillInvocation,
+} from "./toolActivity.ts";
 
 describe("toolActivity", () => {
+  it("reads a skill name from Claude and lower-case skill tools", () => {
+    expect(skillInvocation("Skill", { skill: "review", args: "the diff" })).toEqual({
+      name: "review",
+      args: "the diff",
+    });
+    expect(skillInvocation("skill", { id: "deploy" })).toEqual({
+      name: "deploy",
+      args: undefined,
+    });
+    expect(skillInvocation("skill", { name: "Release" })).toEqual({
+      name: "Release",
+      args: undefined,
+    });
+    expect(skillInvocation("Read", { file_path: "review" })).toBeUndefined();
+  });
+
+  it("reads the server from an mcp tool name", () => {
+    expect(mcpServerName("mcp__cloudflare__execute")).toBe("cloudflare");
+    expect(mcpServerName("mcp__claude_ai_Linear__create_issue")).toBe("claude_ai_Linear");
+    expect(mcpServerName("cloudflare_execute")).toBeUndefined();
+  });
+
   it("classifies from kind and toolName without sniffing titles", () => {
     expect(classifyToolActivity({ data: { kind: "read" } })).toBe("read");
     expect(classifyToolActivity({ data: { toolName: "Grep" } })).toBe("search");

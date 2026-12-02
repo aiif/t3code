@@ -918,6 +918,7 @@
   "de377e9ebfd7e1f2": "思考 (×{count})",
   "eb3de8871016043c": "{count, plural, =1 {{names} 連携を使用しました} other {{names} 連携を使用しました}}",
   "7ed2bff150997c76": "{names} を使用しました",
+  "bbe8348eddf57b83": "{count, plural, =1 {スキル {names} を使用} other {スキル {names} を使用}}",
   "7136ebec3019a2ed": "{count, plural, other {その他 {count} 件の操作を実行しました}}",
   "551df12aeaf5ba83": "{status, select, inProgress {プルリクエストをリンクしています} completed {プルリクエストをリンクしました} failed {プルリクエストをリンクできませんでした} declined {プルリクエストのリンクは拒否されました} stopped {プルリクエストのリンクを中止しました} other {プルリクエストをリンクしています}}",
   "cbb12c435f68cb2f": "{status, select, inProgress {{changeRequest} #{number} をリンクしています} completed {{changeRequest} #{number} をリンクしました} failed {{changeRequest} #{number} をリンクできませんでした} declined {{changeRequest} #{number} のリンクは拒否されました} stopped {{changeRequest} #{number} のリンクを中止しました} other {{changeRequest} #{number} をリンクしています}}",
@@ -4289,6 +4290,14 @@
       "v": "v"
     }
   ],
+  "7818fdf5fd6760b1": "スキルと MCP",
+  "827cda71dae15d46": "{count, plural, one {# 個のスキルが利用可能} other {# 個のスキルが利用可能}}",
+  "3d75b7d41e795643": "リクエスト済み",
+  "873b23f814911396": "{count, plural, one {1 回読み込み済み} other {# 回読み込み済み}}",
+  "26f13ae7bf4c3c10": "スレッドで言及されました。プロバイダーは読み込みを報告していません。",
+  "da7affde2471d9db": "スレッド内でも言及されています",
+  "17b4228bbd8273f1": "スキルの手順を開く",
+  "cc8e697f1ee6e13d": "{count, plural, one {このスレッドで 1 回呼び出し} other {このスレッドで # 回呼び出し}}",
   "e58a1d884fa1d8f2": "スレッドの詳細",
   "43c5fbd02c6f330a": "表示を減らす",
   "de45b075b016cb14": [

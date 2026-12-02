@@ -21,7 +21,7 @@ import { resolveMediaSource } from "@t3tools/client-runtime/media-source";
 import { sourceControlClients } from "@t3tools/client-runtime/source-control-clients";
 import { isWorkspaceImagePreviewPath } from "@t3tools/shared/mediaPreview";
 import { formatTokens } from "@t3tools/shared/usageFormat";
-import { classifyToolActivity } from "@t3tools/shared/toolActivity";
+import { classifyToolActivity, skillInvocation } from "@t3tools/shared/toolActivity";
 import { toolOutputIndicatesFailure } from "@t3tools/shared/toolOutput";
 
 import {
@@ -734,7 +734,20 @@ export function summarizeToolGroup(
     }
   >();
   const sources = new Map<string, ToolActivitySource>();
+  const skills = new Map<string, { readonly name: string; count: number }>();
+  let skillEntryCount = 0;
+  let skillFailure = false;
   for (const entry of entries) {
+    const skill = skillInvocation(workEntryToolName(entry), workEntryToolInput(entry));
+    if (skill !== undefined) {
+      skillEntryCount += 1;
+      if (workEntryDisplayIndicatesToolFailure(entry)) skillFailure = true;
+      const key = skill.name.toLowerCase();
+      const group = skills.get(key);
+      if (group) group.count += 1;
+      else skills.set(key, { name: skill.name, count: 1 });
+      continue;
+    }
     const t3Action = resolveT3McpSummaryAction(
       workEntryToolName(entry),
       t3ToolSummaryCall(entry).input,
@@ -785,13 +798,30 @@ export function summarizeToolGroup(
         : resolve(msg("Used {names}", { names })),
     );
   }
+  if (skills.size > 0) {
+    const names = joinClauses(
+      [...skills.values()].map((skill) => skill.name),
+      resolve,
+    );
+    labels.unshift(
+      resolve(
+        msg("{count, plural, =1 {Used skill {names}} other {Used skills {names}}}", {
+          count: skills.size,
+          names,
+        }),
+      ),
+    );
+  }
   const sourcedCount = entries.filter(
     (entry) =>
       entry.toolSource !== undefined &&
       resolveT3McpToolDefinition(workEntryToolName(entry)) === null,
   ).length;
   const remainingCount =
-    entries.length - sourcedCount - selected.reduce((count, group) => count + group.count, 0);
+    entries.length -
+    sourcedCount -
+    skillEntryCount -
+    selected.reduce((count, group) => count + group.count, 0);
   if (remainingCount > 0) {
     labels.push(
       resolve(
@@ -806,7 +836,7 @@ export function summarizeToolGroup(
     index === 0 ? label : label.charAt(0).toLowerCase() + label.slice(1),
   );
   const summary = joinClauses(sentenceLabels, resolve);
-  return { summary, hasFailure: summaries.some((group) => group.failedCount > 0) };
+  return { summary, hasFailure: summaries.some((group) => group.failedCount > 0) || skillFailure };
 }
 
 export function toolGroupSummaryKind(

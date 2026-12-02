@@ -918,6 +918,7 @@
   "de377e9ebfd7e1f2": "Размышление (×{count})",
   "eb3de8871016043c": "{count, plural, =1 {Использована интеграция {names}} other {Использованы интеграции {names}}}",
   "7ed2bff150997c76": "Использовано: {names}",
+  "bbe8348eddf57b83": "{count, plural, =1 {Использован навык {names}} other {Использованы навыки {names}}}",
   "7136ebec3019a2ed": "{count, plural, one {Выполнено ещё {count} действие} few {Выполнено ещё {count} действия} many {Выполнено ещё {count} действий} other {Выполнено ещё {count} действия}}",
   "551df12aeaf5ba83": "{status, select, inProgress {Привязка пул-реквеста} completed {Пул-реквест привязан} failed {Не удалось привязать пул-реквест} declined {Отклонено: привязка пул-реквеста} stopped {Остановлено: привязка пул-реквеста} other {Привязка пул-реквеста}}",
   "cbb12c435f68cb2f": "{status, select, inProgress {Привязка {changeRequest} #{number}} completed {{changeRequest} #{number} привязан} failed {Не удалось привязать {changeRequest} #{number}} declined {Отклонено: привязка {changeRequest} #{number}} stopped {Остановлено: привязка {changeRequest} #{number}} other {Привязка {changeRequest} #{number}}}",

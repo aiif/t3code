@@ -918,6 +918,7 @@
   "de377e9ebfd7e1f2": "Razonamiento (×{count})",
   "eb3de8871016043c": "{count, plural, =1 {Se usó la integración {names}} other {Se usaron las integraciones {names}}}",
   "7ed2bff150997c76": "Se usó {names}",
+  "bbe8348eddf57b83": "{count, plural, =1 {Se usó la skill {names}} other {Se usaron las skills {names}}}",
   "7136ebec3019a2ed": "{count, plural, one {Se realizó {count} acción más} other {Se realizaron {count} acciones más}}",
   "551df12aeaf5ba83": "{status, select, inProgress {Vinculando una pull request} completed {Vinculó una pull request} failed {No se pudo vincular una pull request} declined {Se rechazó vincular una pull request} stopped {Se dejó de vincular una pull request} other {Vinculando una pull request}}",
   "cbb12c435f68cb2f": "{status, select, inProgress {Vinculando {changeRequest} #{number}} completed {Vinculó {changeRequest} #{number}} failed {No se pudo vincular {changeRequest} #{number}} declined {Se rechazó vincular {changeRequest} #{number}} stopped {Se dejó de vincular {changeRequest} #{number}} other {Vinculando {changeRequest} #{number}}}",

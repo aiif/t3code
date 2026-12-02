@@ -918,6 +918,7 @@
   "de377e9ebfd7e1f2": "Размышление (×{count})",
   "eb3de8871016043c": "{count, plural, =1 {Использована интеграция {names}} other {Использованы интеграции {names}}}",
   "7ed2bff150997c76": "Использовано: {names}",
+  "bbe8348eddf57b83": "{count, plural, =1 {Использован навык {names}} other {Использованы навыки {names}}}",
   "7136ebec3019a2ed": "{count, plural, one {Выполнено ещё {count} действие} few {Выполнено ещё {count} действия} many {Выполнено ещё {count} действий} other {Выполнено ещё {count} действия}}",
   "551df12aeaf5ba83": "{status, select, inProgress {Привязка пул-реквеста} completed {Пул-реквест привязан} failed {Не удалось привязать пул-реквест} declined {Отклонено: привязка пул-реквеста} stopped {Остановлено: привязка пул-реквеста} other {Привязка пул-реквеста}}",
   "cbb12c435f68cb2f": "{status, select, inProgress {Привязка {changeRequest} #{number}} completed {{changeRequest} #{number} привязан} failed {Не удалось привязать {changeRequest} #{number}} declined {Отклонено: привязка {changeRequest} #{number}} stopped {Остановлено: привязка {changeRequest} #{number}} other {Привязка {changeRequest} #{number}}}",
@@ -4299,6 +4300,14 @@
       "v": "v"
     }
   ],
+  "7818fdf5fd6760b1": "Навыки и MCP",
+  "827cda71dae15d46": "{count, plural, one {Доступен # навык} few {Доступны # навыка} many {Доступно # навыков} other {Доступно # навыков}}",
+  "3d75b7d41e795643": "Запрошен",
+  "873b23f814911396": "{count, plural, one {Загружен один раз} few {Загружен # раза} many {Загружен # раз} other {Загружен # раз}}",
+  "26f13ae7bf4c3c10": "Упомянут в ветке. Провайдер не сообщил о загрузке.",
+  "da7affde2471d9db": "Также упомянут в ветке",
+  "17b4228bbd8273f1": "Открыть инструкции навыка",
+  "cc8e697f1ee6e13d": "{count, plural, one {Вызван один раз в этой ветке} few {Вызван # раза в этой ветке} many {Вызван # раз в этой ветке} other {Вызван # раз в этой ветке}}",
   "e58a1d884fa1d8f2": "Сведения о треде",
   "43c5fbd02c6f330a": "Показать меньше",
   "de45b075b016cb14": [

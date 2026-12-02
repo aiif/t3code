@@ -918,6 +918,7 @@
   "de377e9ebfd7e1f2": "Razonamiento (×{count})",
   "eb3de8871016043c": "{count, plural, =1 {Se usó la integración {names}} other {Se usaron las integraciones {names}}}",
   "7ed2bff150997c76": "Se usó {names}",
+  "bbe8348eddf57b83": "{count, plural, =1 {Se usó la skill {names}} other {Se usaron las skills {names}}}",
   "7136ebec3019a2ed": "{count, plural, one {Se realizó {count} acción más} other {Se realizaron {count} acciones más}}",
   "551df12aeaf5ba83": "{status, select, inProgress {Vinculando una pull request} completed {Vinculó una pull request} failed {No se pudo vincular una pull request} declined {Se rechazó vincular una pull request} stopped {Se dejó de vincular una pull request} other {Vinculando una pull request}}",
   "cbb12c435f68cb2f": "{status, select, inProgress {Vinculando {changeRequest} #{number}} completed {Vinculó {changeRequest} #{number}} failed {No se pudo vincular {changeRequest} #{number}} declined {Se rechazó vincular {changeRequest} #{number}} stopped {Se dejó de vincular {changeRequest} #{number}} other {Vinculando {changeRequest} #{number}}}",
@@ -4298,6 +4299,14 @@
       "v": "v"
     }
   ],
+  "7818fdf5fd6760b1": "Skills y MCP",
+  "827cda71dae15d46": "{count, plural, one {# skill disponible} other {# skills disponibles}}",
+  "3d75b7d41e795643": "Solicitada",
+  "873b23f814911396": "{count, plural, one {Cargada una vez} other {Cargada # veces}}",
+  "26f13ae7bf4c3c10": "Mencionada en el hilo. El proveedor no ha informado que la cargara.",
+  "da7affde2471d9db": "También mencionada en el hilo",
+  "17b4228bbd8273f1": "Abrir instrucciones de la skill",
+  "cc8e697f1ee6e13d": "{count, plural, one {Llamado una vez en este hilo} other {Llamado # veces en este hilo}}",
   "e58a1d884fa1d8f2": "Detalles del hilo",
   "43c5fbd02c6f330a": "Mostrar menos",
   "de45b075b016cb14": [

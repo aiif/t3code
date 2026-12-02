@@ -918,6 +918,7 @@
   "de377e9ebfd7e1f2": "생각(×{count})",
   "eb3de8871016043c": "{count, plural, =1 {{names} 통합 사용함} other {{names} 통합 사용함}}",
   "7ed2bff150997c76": "{names} 사용함",
+  "bbe8348eddf57b83": "{count, plural, =1 {스킬 {names} 사용} other {스킬 {names} 사용}}",
   "7136ebec3019a2ed": "{count, plural, other {기타 작업 {count}개 수행함}}",
   "551df12aeaf5ba83": "{status, select, inProgress {풀 리퀘스트 연결 중} completed {풀 리퀘스트 연결 완료} failed {풀 리퀘스트 연결 실패} declined {풀 리퀘스트 연결 거부됨} stopped {풀 리퀘스트 연결 중지됨} other {풀 리퀘스트 연결 중}}",
   "cbb12c435f68cb2f": "{status, select, inProgress {{changeRequest} #{number} 연결 중} completed {{changeRequest} #{number} 연결 완료} failed {{changeRequest} #{number} 연결 실패} declined {{changeRequest} #{number} 연결 거부됨} stopped {{changeRequest} #{number} 연결 중지됨} other {{changeRequest} #{number} 연결 중}}",

@@ -14,14 +14,22 @@ function asTrimmedString(value: unknown): string | undefined {
   return trimmed.length > 0 ? trimmed : undefined;
 }
 
-export function claudeSkillInvocation(
+/** Claude calls its `Skill` tool; OpenCode and ACP agents call a lower-case `skill` tool. */
+export function skillInvocation(
   toolName: string | null | undefined,
   input: unknown,
 ): { readonly name: string; readonly args: string | undefined } | undefined {
-  if (toolName !== "Skill") return undefined;
+  if (toolName !== "Skill" && toolName?.trim().toLowerCase() !== "skill") return undefined;
   const record = asRecord(input);
-  const name = asTrimmedString(record?.skill);
+  const name =
+    asTrimmedString(record?.skill) ?? asTrimmedString(record?.name) ?? asTrimmedString(record?.id);
   return name === undefined ? undefined : { name, args: asTrimmedString(record?.args) };
+}
+
+/** The server half of a `mcp__<server>__<tool>` name. */
+export function mcpServerName(toolName: string | null | undefined): string | undefined {
+  const match = /^mcp__(.+?)__(.+)$/iu.exec(toolName?.trim() ?? "");
+  return match?.[1];
 }
 
 export function isJavaScriptReplTool(toolName: string | null | undefined): boolean {
@@ -67,7 +75,7 @@ export function describeDynamicToolTitle(
       ? { kind: "computer-use" }
       : { kind: "run-javascript" };
   }
-  const skill = claudeSkillInvocation(toolName, input);
+  const skill = skillInvocation(toolName, input);
   return skill === undefined ? undefined : { kind: "skill", name: skill.name };
 }
 

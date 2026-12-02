@@ -918,6 +918,7 @@
   "de377e9ebfd7e1f2": "Tanke (×{count})",
   "eb3de8871016043c": "{count, plural, =1 {Använde integrationen {names}} other {Använde integrationerna {names}}}",
   "7ed2bff150997c76": "Använde {names}",
+  "bbe8348eddf57b83": "{count, plural, =1 {Använde färdigheten {names}} other {Använde färdigheterna {names}}}",
   "7136ebec3019a2ed": "{count, plural, one {Utförde {count} annan åtgärd} other {Utförde {count} andra åtgärder}}",
   "551df12aeaf5ba83": "{status, select, inProgress {Länkar en pull request} completed {Länkade en pull request} failed {Kunde inte länka en pull request} declined {Avböjde att länka en pull request} stopped {Slutade länka en pull request} other {Länkar en pull request}}",
   "cbb12c435f68cb2f": "{status, select, inProgress {Länkar {changeRequest} #{number}} completed {Länkade {changeRequest} #{number}} failed {Kunde inte länka {changeRequest} #{number}} declined {Avböjde att länka {changeRequest} #{number}} stopped {Slutade länka {changeRequest} #{number}} other {Länkar {changeRequest} #{number}}}",

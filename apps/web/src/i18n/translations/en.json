@@ -918,6 +918,7 @@
   "de377e9ebfd7e1f2": "Thought (×{count})",
   "eb3de8871016043c": "{count, plural, =1 {Used {names} integration} other {Used {names} integrations}}",
   "7ed2bff150997c76": "Used {names}",
+  "bbe8348eddf57b83": "{count, plural, =1 {Used skill {names}} other {Used skills {names}}}",
   "7136ebec3019a2ed": "{count, plural, one {Performed {count} other action} other {Performed {count} other actions}}",
   "551df12aeaf5ba83": "{status, select, inProgress {Linking a pull request} completed {Linked a pull request} failed {Failed to link a pull request} declined {Declined to link a pull request} stopped {Stopped linking a pull request} other {Linking a pull request}}",
   "cbb12c435f68cb2f": "{status, select, inProgress {Linking {changeRequest} #{number}} completed {Linked {changeRequest} #{number}} failed {Failed to link {changeRequest} #{number}} declined {Declined to link {changeRequest} #{number}} stopped {Stopped linking {changeRequest} #{number}} other {Linking {changeRequest} #{number}}}",
@@ -4301,6 +4302,14 @@
     }
   ],
   "e58a1d884fa1d8f2": "Thread details",
+  "7818fdf5fd6760b1": "Skills and MCP",
+  "827cda71dae15d46": "{count, plural, one {# skill available} other {# skills available}}",
+  "3d75b7d41e795643": "Requested",
+  "873b23f814911396": "Loaded {count, plural, one {once} other {# times}}",
+  "26f13ae7bf4c3c10": "Mentioned in the thread. The provider has not reported loading it.",
+  "da7affde2471d9db": "Also mentioned in the thread",
+  "17b4228bbd8273f1": "Open skill instructions",
+  "cc8e697f1ee6e13d": "Called {count, plural, one {once} other {# times}} in this thread",
   "43c5fbd02c6f330a": "Show less",
   "de45b075b016cb14": [
     "Show ",

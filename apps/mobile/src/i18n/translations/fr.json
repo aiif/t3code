@@ -918,6 +918,7 @@
   "de377e9ebfd7e1f2": "Réflexion (×{count})",
   "eb3de8871016043c": "{count, plural, =1 {Intégration {names} utilisée} other {Intégrations {names} utilisées}}",
   "7ed2bff150997c76": "{names} utilisé",
+  "bbe8348eddf57b83": "{count, plural, =1 {Skill {names} utilisée} other {Skills {names} utilisées}}",
   "7136ebec3019a2ed": "{count, plural, one {{count} autre action effectuée} other {{count} autres actions effectuées}}",
   "551df12aeaf5ba83": "{status, select, inProgress {Association d’une pull request} completed {Pull request associée} failed {Impossible d’associer une pull request} declined {Refus d’associer une pull request} stopped {Arrêt de l’association d’une pull request} other {Association d’une pull request}}",
   "cbb12c435f68cb2f": "{status, select, inProgress {Association de la {changeRequest} #{number}} completed {{changeRequest} #{number} associée} failed {Impossible d’associer la {changeRequest} #{number}} declined {Refus d’associer la {changeRequest} #{number}} stopped {Arrêt de l’association de la {changeRequest} #{number}} other {Association de la {changeRequest} #{number}}}",

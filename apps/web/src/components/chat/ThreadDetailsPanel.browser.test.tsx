@@ -173,6 +173,8 @@ function Panel({ fixture }: { fixture: ReturnType<typeof setup> }) {
         onUpdateProjectScript={scriptResult}
         onDeleteProjectScript={scriptResult}
         usage={{} as never}
+        skills={[]}
+        timelineEntries={[]}
       />
     </ChatCanvasContext>
   );

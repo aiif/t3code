@@ -918,6 +918,7 @@
   "de377e9ebfd7e1f2": "생각(×{count})",
   "eb3de8871016043c": "{count, plural, =1 {{names} 통합 사용함} other {{names} 통합 사용함}}",
   "7ed2bff150997c76": "{names} 사용함",
+  "bbe8348eddf57b83": "{count, plural, =1 {스킬 {names} 사용} other {스킬 {names} 사용}}",
   "7136ebec3019a2ed": "{count, plural, other {기타 작업 {count}개 수행함}}",
   "551df12aeaf5ba83": "{status, select, inProgress {풀 리퀘스트 연결 중} completed {풀 리퀘스트 연결 완료} failed {풀 리퀘스트 연결 실패} declined {풀 리퀘스트 연결 거부됨} stopped {풀 리퀘스트 연결 중지됨} other {풀 리퀘스트 연결 중}}",
   "cbb12c435f68cb2f": "{status, select, inProgress {{changeRequest} #{number} 연결 중} completed {{changeRequest} #{number} 연결 완료} failed {{changeRequest} #{number} 연결 실패} declined {{changeRequest} #{number} 연결 거부됨} stopped {{changeRequest} #{number} 연결 중지됨} other {{changeRequest} #{number} 연결 중}}",
@@ -4287,6 +4288,14 @@
       "v": "v"
     }
   ],
+  "7818fdf5fd6760b1": "스킬 및 MCP",
+  "827cda71dae15d46": "{count, plural, one {스킬 #개 사용 가능} other {스킬 #개 사용 가능}}",
+  "3d75b7d41e795643": "요청됨",
+  "873b23f814911396": "{count, plural, one {1회 로드됨} other {#회 로드됨}}",
+  "26f13ae7bf4c3c10": "스레드에서 언급되었습니다. 공급자가 로드를 보고하지 않았습니다.",
+  "da7affde2471d9db": "스레드에서도 언급됨",
+  "17b4228bbd8273f1": "스킬 지침 열기",
+  "cc8e697f1ee6e13d": "{count, plural, one {이 스레드에서 1회 호출됨} other {이 스레드에서 #회 호출됨}}",
   "e58a1d884fa1d8f2": "스레드 세부 정보",
   "43c5fbd02c6f330a": "간략히 보기",
   "de45b075b016cb14": [

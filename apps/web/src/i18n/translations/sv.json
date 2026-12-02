@@ -918,6 +918,7 @@
   "de377e9ebfd7e1f2": "Tanke (×{count})",
   "eb3de8871016043c": "{count, plural, =1 {Använde integrationen {names}} other {Använde integrationerna {names}}}",
   "7ed2bff150997c76": "Använde {names}",
+  "bbe8348eddf57b83": "{count, plural, =1 {Använde färdigheten {names}} other {Använde färdigheterna {names}}}",
   "7136ebec3019a2ed": "{count, plural, one {Utförde {count} annan åtgärd} other {Utförde {count} andra åtgärder}}",
   "551df12aeaf5ba83": "{status, select, inProgress {Länkar en pull request} completed {Länkade en pull request} failed {Kunde inte länka en pull request} declined {Avböjde att länka en pull request} stopped {Slutade länka en pull request} other {Länkar en pull request}}",
   "cbb12c435f68cb2f": "{status, select, inProgress {Länkar {changeRequest} #{number}} completed {Länkade {changeRequest} #{number}} failed {Kunde inte länka {changeRequest} #{number}} declined {Avböjde att länka {changeRequest} #{number}} stopped {Slutade länka {changeRequest} #{number}} other {Länkar {changeRequest} #{number}}}",
@@ -4299,6 +4300,14 @@
       "v": "v"
     }
   ],
+  "7818fdf5fd6760b1": "Skills och MCP",
+  "827cda71dae15d46": "{count, plural, one {# skill tillgänglig} other {# skills tillgängliga}}",
+  "3d75b7d41e795643": "Begärd",
+  "873b23f814911396": "{count, plural, one {Laddad en gång} other {Laddad # gånger}}",
+  "26f13ae7bf4c3c10": "Nämnd i tråden. Leverantören har inte rapporterat att den laddades.",
+  "da7affde2471d9db": "Även nämnd i tråden",
+  "17b4228bbd8273f1": "Öppna skillens instruktioner",
+  "cc8e697f1ee6e13d": "{count, plural, one {Anropad en gång i den här tråden} other {Anropad # gånger i den här tråden}}",
   "e58a1d884fa1d8f2": "Tråddetaljer",
   "43c5fbd02c6f330a": "Visa mindre",
   "de45b075b016cb14": [
