@@ -71,9 +71,9 @@ describe("ProviderEnvironmentSection pasted variables", () => {
     await userEvent.click(add);
 
     expect(onChange).toHaveBeenLastCalledWith([
-      { name: "IS_SANDBOX", value: "1", sensitive: true },
-      { name: "CLAUDE_CODE_NO_FLICKER", value: "1", sensitive: true },
-      { name: "ANTHROPIC_BASE_URL", value: "https://apiking.ai", sensitive: true },
+      { name: "IS_SANDBOX", value: "1", sensitive: false },
+      { name: "CLAUDE_CODE_NO_FLICKER", value: "1", sensitive: false },
+      { name: "ANTHROPIC_BASE_URL", value: "https://apiking.ai", sensitive: false },
     ]);
     await expect
       .element(screen.getByRole("textbox", { name: "Environment variable name 3" }))
@@ -92,7 +92,7 @@ describe("ProviderEnvironmentSection pasted variables", () => {
     await userEvent.tab();
 
     expect(onChange).toHaveBeenLastCalledWith([
-      { name: "ANTHROPIC_BASE_URL", value: "https://apiking.ai", sensitive: true },
+      { name: "ANTHROPIC_BASE_URL", value: "https://apiking.ai", sensitive: false },
     ]);
     await expect
       .element(screen.getByRole("textbox", { name: "Environment variable name 1" }))
@@ -117,7 +117,7 @@ describe("ProviderEnvironmentSection pasted variables", () => {
 
     expect(onChange).toHaveBeenLastCalledWith([
       { name: "ANTHROPIC_BASE_URL", value: "https://new.test", sensitive: false },
-      { name: "API_TIMEOUT_MS", value: "3000000", sensitive: true },
+      { name: "API_TIMEOUT_MS", value: "3000000", sensitive: false },
     ]);
     await expect
       .element(screen.getByRole("textbox", { name: "Environment variable name 1" }))
@@ -169,7 +169,7 @@ describe("ProviderEnvironmentSection external settings writes", () => {
     await userEvent.fill(screen.getByLabelText("Environment variable value 1"), "fake-secret");
     await userEvent.tab();
     expect(onChange).toHaveBeenLastCalledWith([
-      { name: "STORE_ME", value: "fake-secret", sensitive: true, valueRedacted: false },
+      { name: "STORE_ME", value: "fake-secret", sensitive: false, valueRedacted: false },
     ]);
 
     await userEvent.click(screen.getByRole("button", { name: "Add variable" }));
@@ -231,7 +231,9 @@ describe("ProviderEnvironmentSection external settings writes", () => {
       "PUBLISH_ME",
     );
     await userEvent.tab();
-    expect(onChange).toHaveBeenLastCalledWith([{ name: "PUBLISH_ME", value: "", sensitive: true }]);
+    expect(onChange).toHaveBeenLastCalledWith([
+      { name: "PUBLISH_ME", value: "", sensitive: false },
+    ]);
 
     // The server echo acknowledges the publish and keeps the rows; nothing is republished.
     await screen.rerender(

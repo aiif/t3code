@@ -261,13 +261,6 @@ describe("AddProviderInstanceDialog environment routing", () => {
     }
     await click("Add variable");
     await type('input[aria-label="Environment variable name 1"]', "DSH_PROFILE");
-    await act(async () =>
-      document
-        .querySelector<HTMLButtonElement>(
-          'button[aria-label="Mark environment variable DSH_PROFILE as sensitive"]',
-        )!
-        .click(),
-    );
     await type('input[aria-label="Environment variable value 1"]', "work");
     await click("Next");
     await type("#add-provider-label", "Deepseek Harness");

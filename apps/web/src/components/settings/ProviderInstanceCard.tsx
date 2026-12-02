@@ -392,12 +392,7 @@ export function ProviderEnvironmentSection(props: {
     for (const row of nextRows) {
       const name = row.name.trim();
       if (!ENVIRONMENT_VARIABLE_NAME_PATTERN.test(name)) {
-        if (
-          name.length > 0 ||
-          row.value !== "" ||
-          row.sensitive !== true ||
-          row.valueRedacted !== undefined
-        ) {
+        if (name.length > 0 || row.value !== "" || row.valueRedacted !== undefined) {
           return;
         }
         continue;
@@ -448,7 +443,7 @@ export function ProviderEnvironmentSection(props: {
         id: nextEnvironmentVariableDraftId(),
         name: "",
         value: "",
-        sensitive: true,
+        sensitive: false,
       },
     ]);
 

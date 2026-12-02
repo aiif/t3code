@@ -113,12 +113,7 @@ export function parseEnvironmentVariables(
 }
 
 function isBlankEnvironmentDraftRow(row: EnvironmentDraftRow): boolean {
-  return (
-    row.name.trim().length === 0 &&
-    row.value === "" &&
-    row.sensitive === true &&
-    row.valueRedacted === undefined
-  );
+  return row.name.trim().length === 0 && row.value === "" && row.valueRedacted === undefined;
 }
 
 /**
@@ -154,7 +149,7 @@ export function mergeImportedEnvironmentVariables(input: {
     next.push({ ...rest, value });
   }
   for (const [name, value] of pending) {
-    next.push({ id: input.nextId(), name, value, sensitive: true });
+    next.push({ id: input.nextId(), name, value, sensitive: false });
   }
   return next;
 }

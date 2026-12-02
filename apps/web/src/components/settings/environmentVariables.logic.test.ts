@@ -128,8 +128,8 @@ describe("mergeImportedEnvironmentVariables", () => {
         nextId: newIds(),
       }),
     ).toEqual([
-      { id: "new-0", name: "FOO", value: "1", sensitive: true },
-      { id: "new-1", name: "BAR", value: "2", sensitive: true },
+      { id: "new-0", name: "FOO", value: "1", sensitive: false },
+      { id: "new-1", name: "BAR", value: "2", sensitive: false },
     ]);
   });
 
@@ -168,7 +168,7 @@ describe("mergeImportedEnvironmentVariables", () => {
         managedNames: new Set(["MANAGED_URL"]),
         nextId: newIds(),
       }),
-    ).toEqual([{ id: "new-0", name: "OTHER", value: "1", sensitive: true }]);
+    ).toEqual([{ id: "new-0", name: "OTHER", value: "1", sensitive: false }]);
   });
 
   it("returns the rows unchanged when nothing can be imported", () => {
