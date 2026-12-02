@@ -54,6 +54,80 @@ describe("ProviderEnvironmentSection saved secrets", () => {
   });
 });
 
+describe("ProviderEnvironmentSection pasted variables", () => {
+  it("imports every assignment in an alias block in one pass", async () => {
+    const onChange = vi.fn();
+    await using screen = await render(
+      <ProviderEnvironmentSection environment={[]} onChange={onChange} />,
+    );
+
+    await userEvent.click(screen.getByRole("button", { name: "Paste" }));
+    await userEvent.fill(
+      screen.getByRole("textbox", { name: "Paste environment variables" }),
+      'alias ka="IS_SANDBOX=1 \\\nCLAUDE_CODE_NO_FLICKER=1 \\\nANTHROPIC_BASE_URL=https://apiking.ai \\\nclaude --dangerously-skip-permissions"',
+    );
+    const add = screen.getByRole("button", { name: "Add variables" });
+    await expect.element(add).toBeEnabled();
+    await userEvent.click(add);
+
+    expect(onChange).toHaveBeenLastCalledWith([
+      { name: "IS_SANDBOX", value: "1", sensitive: true },
+      { name: "CLAUDE_CODE_NO_FLICKER", value: "1", sensitive: true },
+      { name: "ANTHROPIC_BASE_URL", value: "https://apiking.ai", sensitive: true },
+    ]);
+    await expect
+      .element(screen.getByRole("textbox", { name: "Environment variable name 3" }))
+      .toHaveValue("ANTHROPIC_BASE_URL");
+  });
+
+  it("splits a pasted assignment typed into the name field", async () => {
+    const onChange = vi.fn();
+    await using screen = await render(
+      <ProviderEnvironmentSection environment={[]} onChange={onChange} />,
+    );
+
+    await userEvent.click(screen.getByRole("button", { name: "Add variable" }));
+    const name = screen.getByRole("textbox", { name: "Environment variable name 1" });
+    await userEvent.fill(name, "ANTHROPIC_BASE_URL=https://apiking.ai");
+    await userEvent.tab();
+
+    expect(onChange).toHaveBeenLastCalledWith([
+      { name: "ANTHROPIC_BASE_URL", value: "https://apiking.ai", sensitive: true },
+    ]);
+    await expect
+      .element(screen.getByRole("textbox", { name: "Environment variable name 1" }))
+      .toHaveValue("ANTHROPIC_BASE_URL");
+  });
+
+  it("replaces an existing variable instead of duplicating it", async () => {
+    const onChange = vi.fn();
+    await using screen = await render(
+      <ProviderEnvironmentSection
+        environment={[{ name: "ANTHROPIC_BASE_URL", value: "https://old.test", sensitive: false }]}
+        onChange={onChange}
+      />,
+    );
+
+    await userEvent.click(screen.getByRole("button", { name: "Paste" }));
+    await userEvent.fill(
+      screen.getByRole("textbox", { name: "Paste environment variables" }),
+      "ANTHROPIC_BASE_URL=https://new.test\nAPI_TIMEOUT_MS=3000000",
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Add variables" }));
+
+    expect(onChange).toHaveBeenLastCalledWith([
+      { name: "ANTHROPIC_BASE_URL", value: "https://new.test", sensitive: false },
+      { name: "API_TIMEOUT_MS", value: "3000000", sensitive: true },
+    ]);
+    await expect
+      .element(screen.getByRole("textbox", { name: "Environment variable name 1" }))
+      .toHaveValue("ANTHROPIC_BASE_URL");
+    await expect
+      .element(screen.getByRole("textbox", { name: "Environment variable name 2" }))
+      .toHaveValue("API_TIMEOUT_MS");
+  });
+});
+
 describe("ProviderEnvironmentSection external settings writes", () => {
   it("keeps a typed unpublished row when an external write redelivers the environment", async () => {
     const onChange = vi.fn();

@@ -12712,5 +12712,11 @@
   "27d76249d09eb69f": "Granskningsguiden är klar",
   "faa3bb26abb39c93": "Granskningsguiden misslyckades",
   "b7df38b7d8792d78": "Öppna guiden",
-  "9e91e9a77b664e4e": "Kunde inte starta en granskningsguide"
+  "9e91e9a77b664e4e": "Kunde inte starta en granskningsguide",
+  "b04ed2406b46b9a8": "Klistra in",
+  "a41797ffb77fc8f0": "Klistra in miljövariabler",
+  "ec476321b7634f3d": "Läser .env-rader, export-rader och shell-aliasblock.",
+  "ffcdef85bedd801b": "Inga variabler hittades.",
+  "a7864a053b47bf7a": "{count, plural, one {# variabel hittad} other {# variabler hittade}}",
+  "48ee673fcf661e30": "Lägg till variabler"
 }

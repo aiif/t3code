@@ -12714,5 +12714,11 @@
   "27d76249d09eb69f": "Review guide ready",
   "faa3bb26abb39c93": "Review guide failed",
   "b7df38b7d8792d78": "Open guide",
-  "9e91e9a77b664e4e": "Could not start a review guide"
+  "9e91e9a77b664e4e": "Could not start a review guide",
+  "b04ed2406b46b9a8": "Paste",
+  "a41797ffb77fc8f0": "Paste environment variables",
+  "ec476321b7634f3d": "Reads .env lines, exports, and shell alias blocks.",
+  "ffcdef85bedd801b": "No variables found.",
+  "a7864a053b47bf7a": "{count, plural, one {# variable found} other {# variables found}}",
+  "48ee673fcf661e30": "Add variables"
 }

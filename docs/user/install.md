@@ -240,8 +240,9 @@ release, their setup in **Settings → Providers** offers an update.
 
 Add another provider instance for a separate account or configuration. Each
 instance can have its own environment variables, such as API keys or a custom
-base URL. Mark secret values as sensitive; after saving, T3 Code does not display
-their original values.
+base URL. Paste a `.env` file, `export` lines, or a whole shell alias block to
+add every `NAME=value` assignment at once. Mark secret values as sensitive;
+after saving, T3 Code does not display their original values.
 
 For provider-specific setup and accounts, see [Codex](./providers-codex.md),
 [Claude](./providers-claude.md), [OpenCode](./providers-opencode.md),

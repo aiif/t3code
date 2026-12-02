@@ -4,6 +4,7 @@ import {
   AlertTriangleIcon,
   CheckIcon,
   ArrowUpCircleIcon,
+  ClipboardPasteIcon,
   CopyIcon,
   DownloadIcon,
   ExternalLinkIcon,
@@ -45,6 +46,7 @@ import { normalizeProviderAccentColor } from "../../providerInstances";
 import { Badge } from "../ui/badge";
 import { Button } from "../ui/button";
 import { DraftInput } from "../ui/draft-input";
+import { Textarea } from "../ui/textarea";
 import { SecretSourceInput, type SecretSource } from "./SecretSourceInput";
 import { Popover, PopoverPopup, PopoverTrigger } from "../ui/popover";
 import { Switch } from "../ui/switch";
@@ -79,6 +81,11 @@ import {
 } from "./customModelSaves.logic";
 import { getProviderRestartNotice } from "../ProviderUpdateLaunchNotification.logic";
 import {
+  mergeImportedEnvironmentVariables,
+  parseEnvironmentVariables,
+  type EnvironmentDraftRow,
+} from "./environmentVariables.logic";
+import {
   getProviderVersionAdvisoryPresentation,
   PROVIDER_STATUS_STYLES,
   getProviderStatusKey,
@@ -111,14 +118,6 @@ let environmentVariableDraftId = 0;
 const DRAFT_ROW_ID_PREFIX = "provider-env-";
 const nextEnvironmentVariableDraftId = () =>
   `${DRAFT_ROW_ID_PREFIX}${environmentVariableDraftId++}`;
-
-type EnvironmentDraftRow = {
-  readonly id: string;
-  readonly name: string;
-  readonly value: ProviderInstanceEnvironmentVariable["value"];
-  readonly sensitive: boolean;
-  readonly valueRedacted?: boolean;
-};
 
 function makeEnvironmentDraftRow(
   variable: ProviderInstanceEnvironmentVariable,
@@ -362,6 +361,7 @@ export function ProviderEnvironmentSection(props: {
   readonly environmentId?: EnvironmentId | undefined;
 }) {
   const gt = useGT();
+  const [pasteText, setPasteText] = useState<string | null>(null);
   const [storedDraft, setDraft] = useState(() =>
     seedRowsDraft(props.environment, toEnvironmentDraftRows),
   );
@@ -452,19 +452,121 @@ export function ProviderEnvironmentSection(props: {
       },
     ]);
 
+  const pastedVariables = pasteText === null ? [] : parseEnvironmentVariables(pasteText);
+
+  const importPastedVariables = () => {
+    if (pastedVariables.length === 0) return;
+    const nextRows = mergeImportedEnvironmentVariables({
+      rows,
+      imported: pastedVariables,
+      managedNames: props.managed?.names,
+      nextId: nextEnvironmentVariableDraftId,
+    });
+    if (nextRows === rows) return;
+    setPasteText(null);
+    setRows(nextRows);
+    publishRows(nextRows);
+  };
+
+  const importPastedRow = (id: string, text: string): boolean => {
+    const imported = parseEnvironmentVariables(text);
+    if (imported.length === 0) return false;
+    const remaining = rows.filter((row) => row.id !== id);
+    const merged = mergeImportedEnvironmentVariables({
+      rows: remaining,
+      imported,
+      managedNames: props.managed?.names,
+      nextId: nextEnvironmentVariableDraftId,
+    });
+    if (merged === remaining) return true;
+    setRows(merged);
+    publishRows(merged);
+    return true;
+  };
+
   return (
     <SettingsRow
       title={gt("Variables")}
       description={gt("API keys, base URLs, and other per-instance CLI settings.")}
       control={
-        <Button type="button" size="sm" variant="outline" onClick={addVariable}>
-          <PlusIcon className="size-3" />
-          <T>Add variable</T>
-        </Button>
+        <div className="flex items-center gap-1.5">
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            aria-expanded={pasteText !== null}
+            onClick={() => setPasteText(pasteText === null ? "" : null)}
+          >
+            <ClipboardPasteIcon className="size-3" />
+            <T>Paste</T>
+          </Button>
+          <Button type="button" size="sm" variant="outline" onClick={addVariable}>
+            <PlusIcon className="size-3" />
+            <T>Add variable</T>
+          </Button>
+        </div>
       }
     >
-      {rows.length > 0 ? (
+      {pasteText !== null || rows.length > 0 ? (
         <div className="mt-3 min-w-0 space-y-2 pb-2">
+          {pasteText !== null ? (
+            <div className="min-w-0 rounded-lg border p-2">
+              <Textarea
+                autoFocus
+                size="sm"
+                rows={4}
+                className="min-w-0"
+                value={pasteText}
+                onChange={(event) => setPasteText(event.currentTarget.value)}
+                onKeyDown={(event) => {
+                  if (event.key === "Escape") {
+                    event.preventDefault();
+                    setPasteText(null);
+                    return;
+                  }
+                  if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) {
+                    event.preventDefault();
+                    importPastedVariables();
+                  }
+                }}
+                placeholder={
+                  // oxlint-disable-next-line t3code/no-untranslated-copy -- example .env lines
+                  "IS_SANDBOX=1\nANTHROPIC_BASE_URL=https://apiking.ai"
+                }
+                spellCheck={false}
+                aria-label={gt("Paste environment variables")}
+              />
+              <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
+                <p aria-live="polite" className="text-xs text-muted-foreground">
+                  {pasteText.trim().length === 0
+                    ? gt("Reads .env lines, exports, and shell alias blocks.")
+                    : pastedVariables.length === 0
+                      ? gt("No variables found.")
+                      : gt("{count, plural, one {# variable found} other {# variables found}}", {
+                          count: pastedVariables.length,
+                        })}
+                </p>
+                <div className="flex items-center gap-1.5">
+                  <Button
+                    type="button"
+                    size="xs"
+                    variant="ghost-muted"
+                    onClick={() => setPasteText(null)}
+                  >
+                    <T>Cancel</T>
+                  </Button>
+                  <Button
+                    type="button"
+                    size="xs"
+                    disabled={pastedVariables.length === 0}
+                    onClick={importPastedVariables}
+                  >
+                    <T>Add variables</T>
+                  </Button>
+                </div>
+              </div>
+            </div>
+          ) : null}
           {rows.map((variable, index) => {
             if (props.managed?.names.has(variable.name)) {
               return (
@@ -482,7 +584,10 @@ export function ProviderEnvironmentSection(props: {
                 font="mono"
                 className="min-w-0 flex-1"
                 value={variable.name}
-                onCommit={(name) => updateVariable(variable.id, { name: name.trim() })}
+                onCommit={(name) =>
+                  importPastedRow(variable.id, name) ||
+                  updateVariable(variable.id, { name: name.trim() })
+                }
                 disabled={variable.valueRedacted === true}
                 placeholder={ENVIRONMENT_VARIABLE_NAME_PLACEHOLDER}
                 spellCheck={false}
@@ -598,13 +703,15 @@ export function ProviderEnvironmentSection(props: {
               </Fragment>
             );
           })}
-          <p className="text-xs text-muted-foreground">
-            {rows.some((row) => row.valueRedacted === true)
-              ? gt(
-                  "Sensitive values are stored separately and never returned to the app. Enter a new value to rename a saved one or make it plain text.",
-                )
-              : gt("Sensitive values are stored separately and never returned to the app.")}
-          </p>
+          {rows.length > 0 ? (
+            <p className="text-xs text-muted-foreground">
+              {rows.some((row) => row.valueRedacted === true)
+                ? gt(
+                    "Sensitive values are stored separately and never returned to the app. Enter a new value to rename a saved one or make it plain text.",
+                  )
+                : gt("Sensitive values are stored separately and never returned to the app.")}
+            </p>
+          ) : null}
         </div>
       ) : null}
     </SettingsRow>

@@ -12705,5 +12705,11 @@
   "27d76249d09eb69f": "Guide de revue prêt",
   "faa3bb26abb39c93": "Échec du guide de revue",
   "b7df38b7d8792d78": "Ouvrir le guide",
-  "9e91e9a77b664e4e": "Impossible de démarrer un guide de revue"
+  "9e91e9a77b664e4e": "Impossible de démarrer un guide de revue",
+  "b04ed2406b46b9a8": "Coller",
+  "a41797ffb77fc8f0": "Coller des variables d'environnement",
+  "ec476321b7634f3d": "Lit les lignes .env, les lignes export et les blocs d'alias shell.",
+  "ffcdef85bedd801b": "Aucune variable trouvée.",
+  "a7864a053b47bf7a": "{count, plural, one {# variable trouvée} other {# variables trouvées}}",
+  "48ee673fcf661e30": "Ajouter des variables"
 }

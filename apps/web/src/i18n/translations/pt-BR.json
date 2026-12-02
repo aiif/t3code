@@ -12705,5 +12705,11 @@
   "27d76249d09eb69f": "Guia de revisão pronto",
   "faa3bb26abb39c93": "O guia de revisão falhou",
   "b7df38b7d8792d78": "Abrir guia",
-  "9e91e9a77b664e4e": "Não foi possível iniciar um guia de revisão"
+  "9e91e9a77b664e4e": "Não foi possível iniciar um guia de revisão",
+  "b04ed2406b46b9a8": "Colar",
+  "a41797ffb77fc8f0": "Colar variáveis de ambiente",
+  "ec476321b7634f3d": "Lê linhas .env, exportações e blocos de alias do shell.",
+  "ffcdef85bedd801b": "Nenhuma variável encontrada.",
+  "a7864a053b47bf7a": "{count, plural, one {# variável encontrada} other {# variáveis encontradas}}",
+  "48ee673fcf661e30": "Adicionar variáveis"
 }

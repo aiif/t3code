@@ -12705,5 +12705,11 @@
   "27d76249d09eb69f": "Review-Leitfaden bereit",
   "faa3bb26abb39c93": "Review-Leitfaden fehlgeschlagen",
   "b7df38b7d8792d78": "Leitfaden öffnen",
-  "9e91e9a77b664e4e": "Review-Leitfaden konnte nicht gestartet werden"
+  "9e91e9a77b664e4e": "Review-Leitfaden konnte nicht gestartet werden",
+  "b04ed2406b46b9a8": "Einfügen",
+  "a41797ffb77fc8f0": "Umgebungsvariablen einfügen",
+  "ec476321b7634f3d": "Liest .env-Zeilen, export-Zeilen und Shell-Alias-Blöcke.",
+  "ffcdef85bedd801b": "Keine Variablen gefunden.",
+  "a7864a053b47bf7a": "{count, plural, one {# Variable gefunden} other {# Variablen gefunden}}",
+  "48ee673fcf661e30": "Variablen hinzufügen"
 }
