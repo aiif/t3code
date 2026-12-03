@@ -119,6 +119,8 @@ export interface RunMigrateDevDbInput {
   readonly source?: string | undefined;
   readonly projects: number;
   readonly threadsPerProject: number;
+  /** Keep all settled families and drop only families with an active run. */
+  readonly includeRecovered?: boolean | undefined;
 }
 
 export interface RunMigrateDevDbOptions {
@@ -325,23 +327,31 @@ const copySourceSlice = Effect.fn("copyDevDbSourceSlice")(function* (sourcePath:
 const pruneSnapshot = Effect.fn("pruneDevDbSnapshot")(function* (input: RunMigrateDevDbInput) {
   const sql = yield* SqlClient.SqlClient;
 
-  // Usage-limit recovery also depends on settings; exclude latest-run failures and recovery choices.
+  // Default seeding excludes live work and usage-limit recovery state; history mode keeps settled families.
   const projections = yield* ProjectionStore.ProjectionStoreV2;
-  const recoveryThreadIds = yield* Effect.forEach(RECOVERY_KINDS, (kind) =>
-    projections.getRecoveryThreadIds(kind),
-  );
   yield* sql`CREATE TEMP TABLE live_threads (thread_id TEXT PRIMARY KEY)`;
-  for (const threadId of new Set(recoveryThreadIds.flat())) {
-    yield* sql`INSERT INTO live_threads (thread_id) VALUES (${threadId})`;
+  if (input.includeRecovered) {
+    // History mode keeps every settled family, including failed and recovery-pending ones, and
+    // drops only families with an active run. Runtime-only state is not copied and would not run.
+    yield* sql`INSERT OR IGNORE INTO live_threads (thread_id)
+      SELECT thread_id FROM orchestration_v2_projection_runs
+      WHERE status IN ('queued', 'preparing', 'starting', 'running', 'waiting')`;
+  } else {
+    const recoveryThreadIds = yield* Effect.forEach(RECOVERY_KINDS, (kind) =>
+      projections.getRecoveryThreadIds(kind),
+    );
+    for (const threadId of new Set(recoveryThreadIds.flat())) {
+      yield* sql`INSERT INTO live_threads (thread_id) VALUES (${threadId})`;
+    }
+    yield* sql`INSERT OR IGNORE INTO live_threads (thread_id)
+      SELECT r.thread_id FROM orchestration_v2_projection_runs r
+      WHERE r.status = 'failed' AND r.ordinal = (
+        SELECT MAX(latest.ordinal) FROM orchestration_v2_projection_runs latest
+        WHERE latest.thread_id = r.thread_id)
+      UNION
+      SELECT thread_id FROM orchestration_v2_projection_threads
+      WHERE json_extract(payload_json, '$.limitRecovery') IS NOT NULL`;
   }
-  yield* sql`INSERT OR IGNORE INTO live_threads (thread_id)
-    SELECT r.thread_id FROM orchestration_v2_projection_runs r
-    WHERE r.status = 'failed' AND r.ordinal = (
-      SELECT MAX(latest.ordinal) FROM orchestration_v2_projection_runs latest
-      WHERE latest.thread_id = r.thread_id)
-    UNION
-    SELECT thread_id FROM orchestration_v2_projection_threads
-    WHERE json_extract(payload_json, '$.limitRecovery') IS NOT NULL`;
 
   // Clone or drop whole thread families to preserve fork and subagent lineage reads.
   yield* sql`CREATE TEMP TABLE thread_families AS
@@ -641,14 +651,21 @@ export const migrateDevDbCommand = Command.make(
       Flag.optional,
       Flag.withDescription("Source database. Defaults to ~/.t3/userdata/statev2.sqlite."),
     ),
+    includeRecovered: Flag.Boolean("include-recovered").pipe(
+      Flag.withDefault(false),
+      Flag.withDescription(
+        "Keep all settled history, including failed and recovery-pending families; only families with an active run are dropped.",
+      ),
+    ),
   },
-  ({ projects, threadsPerProject, baseDir, source }) =>
+  ({ projects, threadsPerProject, baseDir, source, includeRecovered }) =>
     Effect.gen(function* () {
       const result = yield* runMigrateDevDb({
         projects,
         threadsPerProject,
         baseDir: Option.getOrUndefined(baseDir),
         source: Option.getOrUndefined(source),
+        includeRecovered,
       });
       yield* Console.log("");
       yield* Console.log(
