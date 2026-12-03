@@ -126,6 +126,35 @@ describe("SidebarUpdatePill release notes", () => {
   });
 });
 
+describe("SidebarUpdatePill download start", () => {
+  it("disables the button with feedback until the download begins", async () => {
+    setup(nightlyUpdate([]));
+    const downloadUpdate = vi.fn(() => new Promise<never>(() => {}));
+    using _bridge = { [Symbol.dispose]: () => vi.unstubAllGlobals() };
+    vi.stubGlobal("desktopBridge", { downloadUpdate } as unknown as DesktopBridge);
+
+    await using screen = await render(<SidebarUpdatePill />);
+    await userEvent.click(
+      screen.getByRole("button", { name: "Update 0.0.50-nightly.2 ready to download" }),
+    );
+    await vi.waitFor(() => expect(downloadUpdate).toHaveBeenCalledOnce());
+
+    const starting = page.getByRole("button", { name: "Starting download…" });
+    await expect.element(starting).toHaveAttribute("aria-busy", "true");
+    await expect.element(starting).toHaveAttribute("aria-disabled", "true");
+
+    await publish({
+      ...nightlyUpdate([]),
+      status: "downloading",
+      availableVersion: "0.0.50-nightly.2",
+      downloadPercent: null,
+    });
+    const downloading = page.getByRole("button", { name: "Downloading update. Click to cancel." });
+    await expect.element(downloading).not.toHaveAttribute("aria-disabled", "true");
+    await expect.element(downloading).not.toHaveAttribute("aria-busy", "true");
+  });
+});
+
 describe("SidebarUpdatePill downloading", () => {
   it("shows progress and cancels after confirmation", async () => {
     const downloading = {

@@ -86,6 +86,7 @@ import {
 } from "../../state/environments";
 import { EMPTY_SERVER_PROVIDERS } from "../../state/server";
 import { Button } from "../ui/button";
+import { Spinner } from "../ui/spinner";
 import { DraftInput } from "../ui/draft-input";
 import { Input } from "../ui/input";
 import { Select, SelectItem, SelectPopup, SelectTrigger, SelectValue } from "../ui/select";
@@ -174,6 +175,8 @@ function AboutVersionSection() {
   const updateState = useDesktopUpdateState();
   const [switchChannel, setSwitchChannel] = useState<DesktopUpdateChannel | null>(null);
   const [isUpdateActionPending, setIsUpdateActionPending] = useState(false);
+  // The download RPC only settles when the download ends, so it needs its own start state.
+  const [isDownloadStarting, setIsDownloadStarting] = useState(false);
   const { environments } = useEnvironments();
   const sessionStates = useAtomValue(
     environmentSessionStatesAtom(
@@ -246,6 +249,7 @@ function AboutVersionSection() {
         setIsUpdateActionPending(false);
         return;
       }
+      setIsDownloadStarting(false);
       void cancelLocalUpdate(bridge).finally(() => setIsUpdateActionPending(false));
       return;
     }
@@ -253,7 +257,11 @@ function AboutVersionSection() {
     const action = updateState ? resolveDesktopUpdateButtonAction(updateState) : "none";
 
     if (action === "download") {
-      void downloadLocalUpdate(bridge, { notifyDownloaded: false });
+      if (isUpdateActionPending || isDownloadStarting) return;
+      setIsDownloadStarting(true);
+      void downloadLocalUpdate(bridge, { notifyDownloaded: false }).finally(() =>
+        setIsDownloadStarting(false),
+      );
       return;
     }
 
@@ -339,12 +347,18 @@ function AboutVersionSection() {
   const handleCardCancelDownload = () => {
     const bridge = window.desktopBridge;
     if (!bridge || isUpdateActionPending) return;
+    setIsDownloadStarting(false);
     setIsUpdateActionPending(true);
     void cancelLocalUpdate(bridge).finally(() => setIsUpdateActionPending(false));
   };
 
   const action = updateState ? resolveDesktopUpdateButtonAction(updateState) : "none";
-  const buttonTooltip = updateState ? getDesktopUpdateButtonTooltip(updateState, messages) : null;
+  const isStartingDownload = isDownloadStarting && action === "download";
+  const buttonTooltip = isStartingDownload
+    ? gt("Starting download…")
+    : updateState
+      ? getDesktopUpdateButtonTooltip(updateState, messages)
+      : null;
   const buttonDisabled =
     updateState?.status === "downloading"
       ? false
@@ -362,8 +376,9 @@ function AboutVersionSection() {
     updateState?.status === "downloading"
       ? Math.min(100, Math.max(0, Math.floor(updateState.downloadPercent ?? 0)))
       : 0;
-  const buttonLabel =
-    updateState?.status === "downloading"
+  const buttonLabel = isStartingDownload
+    ? gt("Starting download…")
+    : updateState?.status === "downloading"
       ? gt("Downloading {percent}%", { percent: downloadPercent })
       : (actionLabel[action] ?? statusLabel[updateState?.status ?? ""] ?? gt("Check for Updates"));
   const description =
@@ -386,9 +401,11 @@ function AboutVersionSection() {
                 <Button
                   size="sm"
                   variant="outline"
-                  disabled={buttonDisabled || isUpdateActionPending}
+                  aria-busy={isStartingDownload || undefined}
+                  disabled={buttonDisabled || isUpdateActionPending || isStartingDownload}
                   onClick={handleButtonClick}
                 >
+                  {isStartingDownload ? <Spinner size="sm" aria-hidden="true" /> : null}
                   {buttonLabel}
                 </Button>
               }

@@ -1,4 +1,5 @@
 import { RefreshIcon } from "~/components/ui/refresh-icon";
+import { Spinner } from "~/components/ui/spinner";
 import { CheckIcon, CircleArrowUpIcon, DownloadIcon, RotateCwIcon } from "lucide-react";
 import type { AnimationEventHandler } from "react";
 
@@ -9,6 +10,7 @@ export type DesktopUpdateStatusIconState =
   | "idle"
   | "checking"
   | "available"
+  | "starting"
   | "downloading"
   | "downloaded"
   | "everything";
@@ -112,6 +114,7 @@ export function DesktopUpdateStatusIcon({
   readonly status: DesktopUpdateStatusIconState;
 }) {
   if (status === "available") return <DesktopUpdateAvailableIcon />;
+  if (status === "starting") return <Spinner aria-hidden="true" size="md" />;
   if (status === "downloading") {
     return <DesktopUpdateDownloadingIcon percent={downloadPercent ?? null} />;
   }
