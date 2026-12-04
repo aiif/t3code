@@ -92,6 +92,11 @@ The most common defect in this repo is a change that works on the path you teste
 - Run dev servers, Metro, and builds from your own shell so they end with your session. Do not detach them with `systemd-run`, `nohup`, `setsid`, or `tmux` unless the user asks for one that outlives the session. Detached servers ran for weeks and filled RAM and swap. The dev runner stops itself above `--memory-limit-gb` (half of RAM, at most 16 GiB) on Linux.
 - Need a second checkout? `git worktree add` it next to this worktree, not in `/tmp`. Remove it when done.
 
+### Windows desktop and WSL
+
+- A local Windows desktop artifact must be built with `--wsl-runtime <t3-<version>-linux-x64.tar.gz>`. Without it `resources/wsl-runtime.tar.gz` is missing, the WSL backend falls back to the mounted Windows server tree, and Linux Node dies on `Cannot find module '@yuuang/ffi-rs-linux-x64-gnu'` because that tree only carries win32 native optionals. The release workflow passes the archive automatically; to repair an installed build, copy the archive and its `.sha256` from a matching release installer into `resources/`.
+- Dev desktop starts the WSL backend with `--dev-url`, so its T3 home is `/root/.t3/dev`, separate from the installed WSL environment's `/root/.t3/userdata`. Provider instances and credentials do not migrate; when testing dev on WSL, copy `settings.json`, `providers/antigravity`, and `secrets/provider-env-*` from `userdata` to `dev` (or expect a fresh provider setup).
+
 ## Test data
 
 An empty database is a bad test. Seed your worktree's `.t3` with a copy of real data instead of pointing at live state:
