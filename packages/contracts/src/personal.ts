@@ -1,6 +1,6 @@
 import * as Schema from "effect/Schema";
 
-import { TrimmedNonEmptyString } from "./baseSchemas.ts";
+import { IsoDateTime, NonNegativeInt, ThreadId, TrimmedNonEmptyString } from "./baseSchemas.ts";
 
 export const PersonalConnectorKind = Schema.Literals(["frp", "cloudflare-tunnel"]);
 export type PersonalConnectorKind = typeof PersonalConnectorKind.Type;
@@ -263,6 +263,7 @@ export const PERSONAL_WS_METHODS = {
   saveRelay: "personal.saveRelay",
   forgetRelay: "personal.forgetRelay",
   guestRoutes: "personal.guestRoutes",
+  threadCapabilities: "personal.threadCapabilities",
 } as const;
 
 export class PersonalNetworkError extends Schema.TaggedError<PersonalNetworkError>()(
@@ -282,6 +283,63 @@ export class PersonalNetworkError extends Schema.TaggedError<PersonalNetworkErro
     detail: Schema.String,
     status: Schema.optionalKey(Schema.Number),
   },
+) {
+  override get message(): string {
+    return this.detail;
+  }
+}
+
+export const PersonalMcpServerStatus = Schema.Literals([
+  "connected",
+  "pending",
+  "needs-auth",
+  "failed",
+  "disabled",
+]);
+export type PersonalMcpServerStatus = typeof PersonalMcpServerStatus.Type;
+
+/** An MCP server as the running provider session reports it. Token fields are absent when the provider can't count them. */
+export const PersonalLiveMcpServer = Schema.Struct({
+  name: TrimmedNonEmptyString,
+  status: PersonalMcpServerStatus,
+  toolCount: Schema.optional(NonNegativeInt),
+  /** Tool schemas and server instructions currently in the context window. */
+  contextTokens: Schema.optional(NonNegativeInt),
+  /** Tool schemas held back until the agent searches for them. */
+  deferredTokens: Schema.optional(NonNegativeInt),
+  error: Schema.optional(Schema.String),
+});
+export type PersonalLiveMcpServer = typeof PersonalLiveMcpServer.Type;
+
+export const PersonalLiveSkill = Schema.Struct({
+  name: TrimmedNonEmptyString,
+  tokens: NonNegativeInt,
+});
+export type PersonalLiveSkill = typeof PersonalLiveSkill.Type;
+
+/** What the provider session itself says it loaded; `session` is "live" only while one runs. */
+export const PersonalThreadCapabilities = Schema.Struct({
+  session: Schema.Literals(["live", "stopped", "unsupported"]),
+  mcpServers: Schema.Array(PersonalLiveMcpServer),
+  /** The skill listing in context; full instructions load only when a skill is used. */
+  skills: Schema.optional(
+    Schema.Struct({
+      tokens: NonNegativeInt,
+      included: NonNegativeInt,
+      total: NonNegativeInt,
+      entries: Schema.Array(PersonalLiveSkill),
+    }),
+  ),
+  checkedAt: IsoDateTime,
+});
+export type PersonalThreadCapabilities = typeof PersonalThreadCapabilities.Type;
+
+export const PersonalThreadCapabilitiesInput = Schema.Struct({ threadId: ThreadId });
+export type PersonalThreadCapabilitiesInput = typeof PersonalThreadCapabilitiesInput.Type;
+
+export class PersonalThreadCapabilitiesError extends Schema.TaggedError<PersonalThreadCapabilitiesError>()(
+  "PersonalThreadCapabilitiesError",
+  { threadId: ThreadId, detail: Schema.String },
 ) {
   override get message(): string {
     return this.detail;

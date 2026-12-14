@@ -277,6 +277,7 @@ const RPC_AGGREGATES = {
   [PERSONAL_WS_METHODS.saveRelay]: "server",
   [PERSONAL_WS_METHODS.forgetRelay]: "server",
   [PERSONAL_WS_METHODS.guestRoutes]: "server",
+  [PERSONAL_WS_METHODS.threadCapabilities]: "provider",
   [WS_METHODS.agentsList]: "agents",
   [ARENA_WS_METHODS.list]: "arena",
   [ARENA_WS_METHODS.get]: "arena",

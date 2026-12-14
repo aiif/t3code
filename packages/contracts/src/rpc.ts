@@ -119,6 +119,9 @@ import {
   PersonalResolvedHost,
   PersonalSaveRelayInput,
   PersonalShareInput,
+  PersonalThreadCapabilities,
+  PersonalThreadCapabilitiesError,
+  PersonalThreadCapabilitiesInput,
 } from "./personal.ts";
 import {
   FilesystemGetMetadataInput,
@@ -833,6 +836,12 @@ const WsPersonalGuestRoutesRpc = Rpc.make(PERSONAL_WS_METHODS.guestRoutes, {
   payload: Schema.Struct({}),
   success: PersonalGuestRoutes,
   error: EnvironmentAuthorizationError,
+});
+
+const WsPersonalThreadCapabilitiesRpc = Rpc.make(PERSONAL_WS_METHODS.threadCapabilities, {
+  payload: PersonalThreadCapabilitiesInput,
+  success: PersonalThreadCapabilities,
+  error: Schema.Union([PersonalThreadCapabilitiesError, EnvironmentAuthorizationError]),
 });
 
 export const WsServerRefreshProvidersRpc = Rpc.make(WS_METHODS.serverRefreshProviders, {
@@ -2549,6 +2558,7 @@ export const WsRpcGroup = RpcGroup.make(
   WsPersonalSaveRelayRpc,
   WsPersonalForgetRelayRpc,
   WsPersonalGuestRoutesRpc,
+  WsPersonalThreadCapabilitiesRpc,
   WsServerRefreshProvidersRpc,
   WsServerUpdateProviderRpc,
   WsProviderConsumeResetCreditRpc,

@@ -1,5 +1,6 @@
 import type {
   OrchestrationV2TurnItem,
+  PersonalLiveMcpServer,
   ServerProviderSkill,
   ToolActivitySource,
 } from "@t3tools/contracts";
@@ -204,4 +205,51 @@ export function deriveThreadCapabilities(input: {
       (left, right) => right.calls - left.calls || left.name.localeCompare(right.name),
     ),
   };
+}
+
+export interface ThreadCapabilityMcpRow {
+  readonly key: string;
+  readonly name: string;
+  readonly calls: number;
+  /** What the running session reports; null when it reported nothing about this server. */
+  readonly live: PersonalLiveMcpServer | null;
+}
+
+// Claude reports tool calls under `mcp__<name>__` with characters outside [a-zA-Z0-9_-] replaced.
+const mcpMatchKey = (name: string) =>
+  name
+    .trim()
+    .toLowerCase()
+    .replaceAll(/[^a-z0-9_-]/gu, "_");
+
+/** Joins the session's live MCP servers with the calls this thread made, biggest context cost first. */
+export function mergeLiveMcpServers(
+  called: ReadonlyArray<ThreadCapabilityMcpServer>,
+  live: ReadonlyArray<PersonalLiveMcpServer> | null,
+): ReadonlyArray<ThreadCapabilityMcpRow> {
+  const rows = new Map<string, ThreadCapabilityMcpRow>();
+  for (const server of live ?? []) {
+    rows.set(mcpMatchKey(server.name), {
+      key: `mcp:${server.name.trim().toLowerCase()}`,
+      name: server.name,
+      calls: 0,
+      live: server,
+    });
+  }
+  for (const server of called) {
+    const matchKey = mcpMatchKey(server.key.slice("mcp:".length));
+    const existing = rows.get(matchKey);
+    rows.set(
+      matchKey,
+      existing === undefined
+        ? { ...server, live: null }
+        : { ...existing, calls: existing.calls + server.calls },
+    );
+  }
+  return [...rows.values()].toSorted(
+    (left, right) =>
+      (right.live?.contextTokens ?? 0) - (left.live?.contextTokens ?? 0) ||
+      right.calls - left.calls ||
+      left.name.localeCompare(right.name),
+  );
 }

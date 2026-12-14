@@ -3,16 +3,31 @@ import {
   ThreadId,
   TurnItemId,
   type OrchestrationV2TurnItem,
+  type PersonalThreadCapabilities,
   type ServerProviderSkill,
   type ToolActivitySource,
 } from "@t3tools/contracts";
 import * as DateTime from "effect/DateTime";
-import { expect, it } from "vite-plus/test";
+import { expect, it, vi } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
 
 import { render } from "../../../test/render";
 import { ThreadCapabilitiesPanel } from "./ThreadCapabilitiesPanel";
 import type { ThreadCapabilityEntry } from "./threadCapabilities.logic";
+
+const live: { current: PersonalThreadCapabilities | null } = { current: null };
+vi.mock(import("../../state/query"), async (importOriginal) => ({
+  ...(await importOriginal()),
+  useEnvironmentQuery: (() => ({
+    data: live.current,
+    dataUpdatedAt: 0,
+    error: null,
+    failure: null,
+    isPending: false,
+    isSuccess: live.current !== null,
+    refresh: () => {},
+  })) as never,
+}));
 
 const skills: ReadonlyArray<ServerProviderSkill> = [
   {
@@ -55,6 +70,7 @@ function toolEntry(
 }
 
 it("lists loaded skills, requested skills, MCP calls, and the remaining available skills", async () => {
+  live.current = null;
   await using screen = await render(
     <ThreadCapabilitiesPanel
       environmentId={EnvironmentId.make("environment")}
@@ -77,9 +93,48 @@ it("lists loaded skills, requested skills, MCP calls, and the remaining availabl
   await expect.element(screen.getByText("deploy")).toBeVisible();
   await expect.element(screen.getByText("Requested")).toBeVisible();
   await expect.element(screen.getByText("Cloudflare")).toBeVisible();
-  await expect.element(screen.getByText("1 skill available")).toBeVisible();
+  await expect.element(screen.getByText("1 skill listed, not used yet")).toBeVisible();
 
   await userEvent.hover(screen.getByText("Code Review"));
-  await expect.element(page.getByText("Loaded 2 times")).toBeVisible();
+  await expect
+    .element(page.getByText("Loaded 2 times. Its full instructions are in context."))
+    .toBeVisible();
   await expect.element(page.getByText("/skills/review/SKILL.md")).toBeVisible();
+});
+
+it("shows live MCP status and context cost from the running session", async () => {
+  live.current = {
+    session: "live",
+    checkedAt: "2026-12-02T00:00:00.000Z",
+    mcpServers: [
+      {
+        name: "cloudflare",
+        status: "connected",
+        toolCount: 8,
+        contextTokens: 1200,
+        deferredTokens: 13000,
+      },
+      { name: "notion", status: "needs-auth" },
+    ],
+    skills: { tokens: 4080, included: 3, total: 3, entries: [{ name: "browser", tokens: 120 }] },
+  };
+  await using screen = await render(
+    <ThreadCapabilitiesPanel
+      environmentId={EnvironmentId.make("environment")}
+      threadId={ThreadId.make("thread")}
+      skills={skills}
+      entries={[]}
+    />,
+  );
+
+  await expect
+    .element(screen.getByText("Skill list in context: 4.08K tokens (3 of 3)"))
+    .toBeVisible();
+  await expect.element(screen.getByText("MCP in context: 1.20K tokens")).toBeVisible();
+  await expect.element(screen.getByText("1.20K")).toBeVisible();
+  await expect.element(screen.getByText("Needs sign-in")).toBeVisible();
+
+  await userEvent.hover(screen.getByText("cloudflare"));
+  await expect.element(page.getByText("Deferred until searched: 13K tokens")).toBeVisible();
+  await expect.element(page.getByText("Called not yet in this thread")).toBeVisible();
 });

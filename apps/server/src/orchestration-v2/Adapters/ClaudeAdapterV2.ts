@@ -166,6 +166,7 @@ import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
 
 import { resolveAttachmentPath } from "../../attachmentStore.ts";
 import { snapshotMcpApp } from "../../mcpApps/McpAppSnapshot.ts";
+import { claudeThreadCapabilities } from "../../personal/threadCapabilitiesMapping.ts";
 import { resolveClaudeSdkExecutablePath } from "../../provider/Drivers/ClaudeExecutable.ts";
 import * as ProviderInstallationGate from "../../provider/ProviderInstallationGate.ts";
 import {
@@ -722,6 +723,11 @@ export interface ClaudeAgentSdkQuerySession {
   ) => Effect.Effect<boolean, ClaudeAgentSdkQueryRunnerError>;
   readonly mcpServerStatus: Effect.Effect<
     ReadonlyArray<ClaudeMcpServerStatus>,
+    ClaudeAgentSdkQueryRunnerError
+  >;
+  /** Fork: optional so test doubles need not answer it. */
+  readonly getContextUsage?: Effect.Effect<
+    Awaited<ReturnType<ClaudeQuery["getContextUsage"]>>,
     ClaudeAgentSdkQueryRunnerError
   >;
   readonly readMcpResource: (input: {
@@ -1941,6 +1947,11 @@ export const layerQueryRunner: Layer.Layer<
         mcpServerStatus: Effect.tryPromise({
           try: () => queryRuntime.mcpServerStatus(),
           catch: (cause) => queryRunnerError(cause, "mcpServerStatus"),
+        }),
+        getContextUsage: Effect.tryPromise({
+          // "summary" skips per-category token-count API calls.
+          try: () => queryRuntime.getContextUsage({ detail: "summary" }),
+          catch: (cause) => queryRunnerError(cause, "getContextUsage"),
         }),
         readMcpResource: ({ server, uri }) =>
           Effect.tryPromise({
@@ -14723,6 +14734,32 @@ export const makeClaudeAdapterV2 = Effect.fn("makeClaudeAdapterV2")(function* (
                 );
             }),
           },
+          liveCapabilities: Effect.fn("ClaudeAdapterV2.liveCapabilities")(function* ({
+            providerThread,
+          }) {
+            const liveQuery = yield* liveQueryForThread(providerThread);
+            const protocolError = (cause: unknown) =>
+              new ProviderAdapter.ProviderAdapterProtocolError({
+                driver: CLAUDE_PROVIDER,
+                detail: "Failed to read Claude MCP and skill status.",
+                cause,
+              });
+            const statuses = yield* liveQuery.query.mcpServerStatus.pipe(
+              Effect.mapError(protocolError),
+            );
+            // Older CLIs lack the request; statuses alone still say what connected.
+            const usage =
+              liveQuery.query.getContextUsage === undefined
+                ? null
+                : yield* liveQuery.query.getContextUsage.pipe(
+                    Effect.timeoutOrElse({
+                      duration: "10 seconds",
+                      orElse: () => Effect.succeed(null),
+                    }),
+                    Effect.orElseSucceed(() => null),
+                  );
+            return claudeThreadCapabilities({ statuses, usage });
+          }),
           stopTask: Effect.fn("ClaudeAdapterV2.stopTask")(function* ({ providerThread, taskId }) {
             const liveQuery = yield* Ref.get(queryContext);
             const task = (yield* Ref.get(sessionSubagentsByTaskId)).get(taskId);

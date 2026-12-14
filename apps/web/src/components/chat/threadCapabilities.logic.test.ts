@@ -7,7 +7,11 @@ import { ThreadId, TurnItemId } from "@t3tools/contracts";
 import * as DateTime from "effect/DateTime";
 import { describe, expect, it } from "vite-plus/test";
 
-import { deriveThreadCapabilities, type ThreadCapabilityEntry } from "./threadCapabilities.logic";
+import {
+  deriveThreadCapabilities,
+  mergeLiveMcpServers,
+  type ThreadCapabilityEntry,
+} from "./threadCapabilities.logic";
 
 const review: ServerProviderSkill = {
   name: "review",
@@ -117,4 +121,23 @@ describe("deriveThreadCapabilities", () => {
     });
     expect(result.mcpServers).toEqual([{ key: "mcp:cloudflare", name: "Cloudflare", calls: 2 }]);
   });
+});
+
+it("merges live MCP servers with called ones, ordered by context cost", () => {
+  const rows = mergeLiveMcpServers(
+    [
+      { key: "mcp:cloudflare", name: "Cloudflare", calls: 3 },
+      { key: "mcp:plain", name: "plain", calls: 1 },
+    ],
+    [
+      { name: "plain", status: "connected", contextTokens: 40 },
+      { name: "cloudflare", status: "connected", contextTokens: 900 },
+      { name: "notion", status: "needs-auth" },
+    ],
+  );
+  expect(rows.map((row) => [row.name, row.calls, row.live?.status ?? null])).toEqual([
+    ["cloudflare", 3, "connected"],
+    ["plain", 1, "connected"],
+    ["notion", 0, "needs-auth"],
+  ]);
 });

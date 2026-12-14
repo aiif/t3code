@@ -257,6 +257,7 @@ export const RPC_REQUIRED_SCOPES = {
   [PERSONAL_WS_METHODS.saveRelay]: AuthSettingsWriteScope,
   [PERSONAL_WS_METHODS.forgetRelay]: AuthSettingsWriteScope,
   [PERSONAL_WS_METHODS.guestRoutes]: AuthOrchestrationReadScope,
+  [PERSONAL_WS_METHODS.threadCapabilities]: AuthOrchestrationReadScope,
   [ARENA_WS_METHODS.list]: AuthOrchestrationReadScope,
   [ARENA_WS_METHODS.get]: AuthOrchestrationReadScope,
   [ARENA_WS_METHODS.subscribe]: AuthOrchestrationReadScope,
