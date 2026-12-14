@@ -275,6 +275,38 @@ export function withClaudeCodeModelRoutes(
   };
 }
 
+const CLAUDE_MODEL_ALIAS_ENV = {
+  opus: "ANTHROPIC_DEFAULT_OPUS_MODEL",
+  sonnet: "ANTHROPIC_DEFAULT_SONNET_MODEL",
+  haiku: "ANTHROPIC_DEFAULT_HAIKU_MODEL",
+  fable: "ANTHROPIC_DEFAULT_FABLE_MODEL",
+} as const;
+
+/**
+ * Claude Code applies `ANTHROPIC_DEFAULT_*_MODEL` only to bare family aliases; an explicit model
+ * id is sent as-is. Send the alias for the catalog model that owns a remapped family so routers
+ * and proxies run the model the user configured there.
+ */
+export function withClaudeModelAliasEnvRoutes(
+  catalog: ClaudeModelCatalog,
+  environment: Readonly<Record<string, string | undefined>>,
+): ClaudeModelCatalog {
+  const apiModels = new Map<string, string>();
+  for (const [alias, envName] of Object.entries(CLAUDE_MODEL_ALIAS_ENV)) {
+    if (!environment[envName]?.trim()) continue;
+    const entry = resolveClaudeCatalogModel(catalog, alias);
+    if (!entry || (entry.apiModel ?? entry.model.slug) === alias) continue;
+    apiModels.set(entry.model.slug, alias);
+  }
+  if (apiModels.size === 0) return catalog;
+  return {
+    models: catalog.models.map((entry) => {
+      const apiModel = apiModels.get(entry.model.slug);
+      return apiModel ? { ...entry, apiModel } : entry;
+    }),
+  };
+}
+
 export function resolveClaudeModelSlug(catalog: ClaudeModelCatalog, slugOrAlias: string): string {
   return resolveClaudeCatalogModel(catalog, slugOrAlias)?.model.slug ?? slugOrAlias;
 }

@@ -64,4 +64,34 @@ describe("Claude Code model routes", () => {
         assert.deepStrictEqual(yield* Fiber.join(later), Option.some(BUNDLED_CLAUDE_MODEL_CATALOG));
       }),
   );
+
+  it.effect("sends the family alias when ANTHROPIC_DEFAULT_*_MODEL remaps it", () =>
+    Effect.gen(function* () {
+      const routes = yield* makeClaudeCodeModelRoutes(
+        () => Effect.succeed("same settings"),
+        "/state",
+        { ANTHROPIC_DEFAULT_OPUS_MODEL: "deepseek-v4.1-flash" },
+      );
+      yield* routes.record([]);
+      yield* routes.settle;
+      const catalog = yield* routes.route(BUNDLED_CLAUDE_MODEL_CATALOG, "/project");
+      assert.strictEqual(
+        resolveClaudeCatalogApiModelId(catalog, {
+          instanceId: ProviderInstanceId.make("claudeAgent"),
+          model: "claude-opus-5-5",
+        }),
+        "opus",
+      );
+      const launchCatalog = yield* routes.route(BUNDLED_CLAUDE_MODEL_CATALOG, "/project", {
+        env: { ANTHROPIC_DEFAULT_SONNET_MODEL: "deepseek-v4.1-flash" },
+      });
+      assert.strictEqual(
+        resolveClaudeCatalogApiModelId(launchCatalog, {
+          instanceId: ProviderInstanceId.make("claudeAgent"),
+          model: "claude-sonnet-5-5",
+        }),
+        "sonnet",
+      );
+    }),
+  );
 });

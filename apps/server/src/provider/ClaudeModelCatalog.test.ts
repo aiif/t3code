@@ -19,6 +19,7 @@ import {
   scopeClaudeModelCatalog,
   scopeClaudeUpgradeMessageToChannel,
   withClaudeCodeModelRoutes,
+  withClaudeModelAliasEnvRoutes,
 } from "./ClaudeModelCatalog.ts";
 
 const manifest = (): ModelManifestData => ({
@@ -324,6 +325,27 @@ describe("Claude model catalog", () => {
       { value: "haiku", resolvedModel: "claude-haiku-4-5-20251001" },
     ]);
     assert.strictEqual(firstParty, BUNDLED_CLAUDE_MODEL_CATALOG);
+
+    // A router remaps family aliases with ANTHROPIC_DEFAULT_*_MODEL; Claude Code ignores the
+    // mapping for explicit ids, so the catalog must send the alias.
+    const remapped = withClaudeModelAliasEnvRoutes(BUNDLED_CLAUDE_MODEL_CATALOG, {
+      ANTHROPIC_DEFAULT_OPUS_MODEL: "deepseek-v4.1-flash",
+      ANTHROPIC_DEFAULT_SONNET_MODEL: "deepseek-v4.1-flash",
+      ANTHROPIC_DEFAULT_HAIKU_MODEL: "deepseek-v4.1-flash",
+      ANTHROPIC_DEFAULT_FABLE_MODEL: "   ",
+    });
+    assert.strictEqual(apiModel(remapped, "claude-opus-5-5"), "opus");
+    assert.strictEqual(apiModel(remapped, "opus-5.5"), "opus");
+    assert.strictEqual(apiModel(remapped, "claude-sonnet-5-5"), "sonnet");
+    assert.strictEqual(apiModel(remapped, "claude-haiku-5-5"), "haiku");
+    assert.strictEqual(apiModel(remapped, "claude-fable-5-2"), "claude-fable-5-2");
+    assert.strictEqual(apiModel(remapped, "claude-opus-4-8"), "claude-opus-4-8");
+    assert.strictEqual(
+      withClaudeModelAliasEnvRoutes(BUNDLED_CLAUDE_MODEL_CATALOG, {
+        ANTHROPIC_DEFAULT_OPUS_MODEL: " ",
+      }),
+      BUNDLED_CLAUDE_MODEL_CATALOG,
+    );
   });
 
   it("marks effort options that would run above the cap without changing ids or defaults", () => {
