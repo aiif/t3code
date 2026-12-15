@@ -109,16 +109,30 @@ export function summarizeTokenRates(
   let totalOutputTokens = 0;
   let totalDurationMs = 0;
   let responses = 0;
+  let latestSessionStats: {
+    readonly stats: NonNullable<OrchestrationV2ProviderTurnTokenUsage["sessionOutputStats"]>;
+    readonly updatedAtMs: number;
+  } | null = null;
 
   for (const entry of entries) {
     if (providerThreadId !== null && entry.providerThreadId !== providerThreadId) continue;
     const usage = entry.tokenUsage;
-    const stats = usage?.outputStats;
-    if (usage === undefined || stats === undefined) continue;
+    if (usage === undefined) continue;
+    const parsedUpdatedAt = Date.parse(usage.updatedAt);
+    const updatedAtMs = Number.isFinite(parsedUpdatedAt) ? parsedUpdatedAt : 0;
+    const sessionStats = usage.sessionOutputStats;
+    if (
+      sessionStats !== undefined &&
+      sessionStats.lastOutputTokens > 0 &&
+      sessionStats.lastDurationMs > 0 &&
+      (latestSessionStats === null || updatedAtMs >= latestSessionStats.updatedAtMs)
+    ) {
+      latestSessionStats = { stats: sessionStats, updatedAtMs };
+    }
+    const stats = usage.outputStats;
+    if (stats === undefined) continue;
 
     if (stats.lastOutputTokens > 0 && stats.lastDurationMs > 0) {
-      const parsed = Date.parse(usage.updatedAt);
-      const updatedAtMs = Number.isFinite(parsed) ? parsed : 0;
       if (latestAtMs === null || updatedAtMs >= latestAtMs) {
         latestAtMs = updatedAtMs;
         latestOutputTokens = stats.lastOutputTokens;
@@ -132,6 +146,17 @@ export function summarizeTokenRates(
       totalDurationMs += stats.totalDurationMs;
       responses += stats.responses;
     }
+  }
+
+  if (latestSessionStats !== null) {
+    const stats = latestSessionStats.stats;
+    latestOutputTokens = stats.lastOutputTokens;
+    latestDurationMs = stats.lastDurationMs;
+    latestRate =
+      stats.lastDurationMs > 0 ? (stats.lastOutputTokens * 1_000) / stats.lastDurationMs : null;
+    totalOutputTokens = stats.totalOutputTokens;
+    totalDurationMs = stats.totalDurationMs;
+    responses = stats.responses;
   }
 
   return {
@@ -158,9 +183,9 @@ export function resolveLatestTokensPerSecond(
   window: TokenRateWindow | null,
   nowMs: number,
 ): number | null {
+  if (summary.latestResponseRate !== null) return summary.latestResponseRate;
   const liveRate = deriveOutputTokensPerSecond(window, nowMs);
   if (liveRate !== null) return liveRate;
-  if (summary.latestResponseRate !== null) return summary.latestResponseRate;
   return deriveRetainedOutputTokensPerSecond(window);
 }
 

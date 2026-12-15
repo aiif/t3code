@@ -705,6 +705,7 @@ export const makePiAdapterV2 = Effect.fn("makePiAdapterV2")(function* (
       let baselineModel: { provider: string; modelId: string } | null = null;
       let baselineThinking: string | null = null;
       let contextWindow: number | null = null;
+      let sessionOutputStats = makeOutputStatsTracker();
       const modelContextWindows = new Map<string, number>();
       let discoveredModels: ReadonlyArray<unknown> | null = null;
       let nextPromptId = 0;
@@ -1056,6 +1057,7 @@ export const makePiAdapterV2 = Effect.fn("makePiAdapterV2")(function* (
           const cachedInputTokens = nonNegativeInteger(usage, "cacheRead");
           const outputTokens = nonNegativeInteger(usage, "output");
           const outputStats = outputStatsSnapshot(turn.outputStats);
+          const sessionStats = outputStatsSnapshot(sessionOutputStats);
           const updatedAt = yield* DateTime.now;
           yield* emit({
             type: "provider_turn.updated",
@@ -1070,6 +1072,7 @@ export const makePiAdapterV2 = Effect.fn("makePiAdapterV2")(function* (
                 ...(cachedInputTokens === undefined ? {} : { cachedInputTokens }),
                 ...(outputTokens === undefined ? {} : { outputTokens }),
                 ...(outputStats === undefined ? {} : { outputStats }),
+                ...(sessionStats === undefined ? {} : { sessionOutputStats: sessionStats }),
                 updatedAt: DateTime.formatIso(updatedAt),
               },
             },
@@ -2093,12 +2096,14 @@ export const makePiAdapterV2 = Effect.fn("makePiAdapterV2")(function* (
           ? yield* readTokenUsage(turn.latestCompactionAfterTokens, completedAt)
           : undefined;
         const outputStats = outputStatsSnapshot(turn.outputStats);
+        const sessionStats = outputStatsSnapshot(sessionOutputStats);
         const tokenUsage =
           readTokenUsageResult === undefined
             ? undefined
             : {
                 ...readTokenUsageResult,
                 ...(outputStats === undefined ? {} : { outputStats }),
+                ...(sessionStats === undefined ? {} : { sessionOutputStats: sessionStats }),
               };
         const failure = interrupted ? null : (turn.rejectedPromptFailure ?? turn.failure);
         yield* emit({
@@ -2338,7 +2343,11 @@ export const makePiAdapterV2 = Effect.fn("makePiAdapterV2")(function* (
               turn.messageOrdinal += 1;
               const startedAt =
                 recordNumber(message, "timestamp") ?? DateTime.toEpochMillis(yield* DateTime.now);
-              beginOutputResponse(turn.outputStats, `message:${turn.messageOrdinal}`, startedAt);
+              beginOutputResponse(
+                turn.outputStats,
+                `${turn.providerTurn.id}:message:${turn.messageOrdinal}`,
+                startedAt,
+              );
             }
             const readSteer = role === "user" ? turn?.unreadSteers.shift() : undefined;
             if (turn !== null && readSteer !== undefined) {
@@ -2405,12 +2414,9 @@ export const makePiAdapterV2 = Effect.fn("makePiAdapterV2")(function* (
                 ? 0
                 : DateTime.toEpochMillis(yield* DateTime.now) - startedAtMs);
             if (outputTokens !== undefined) {
-              recordOutputResponse(
-                turn.outputStats,
-                `message:${turn.messageOrdinal}`,
-                outputTokens,
-                durationMs,
-              );
+              const responseKey = `${turn.providerTurn.id}:message:${turn.messageOrdinal}`;
+              recordOutputResponse(turn.outputStats, responseKey, outputTokens, durationMs);
+              recordOutputResponse(sessionOutputStats, responseKey, outputTokens, durationMs);
             }
             yield* reportLiveUsage(turn, usage, { force: true });
             const reportedProvider = recordString(message, "provider");
@@ -3227,6 +3233,21 @@ export const makePiAdapterV2 = Effect.fn("makePiAdapterV2")(function* (
           const baselineEntries = yield* request({ type: "get_entries" }).pipe(
             Effect.orElseSucceed(() => undefined),
           );
+          sessionOutputStats = makeOutputStatsTracker();
+          const baselineListing =
+            baselineEntries === undefined ? null : piSessionListing(baselineEntries);
+          if (baselineListing !== null) {
+            let index = 0;
+            for (const entry of baselineListing.entries.values()) {
+              if (entry.outputTokens === undefined || entry.durationMs === undefined) continue;
+              recordOutputResponse(
+                sessionOutputStats,
+                `history:${index++}`,
+                entry.outputTokens,
+                entry.durationMs,
+              );
+            }
+          }
           lastKnownLeaf = recordString(baselineEntries, "leafId") ?? null;
           leafCursorStale = baselineEntries === undefined;
           if (publish)
@@ -4156,6 +4177,8 @@ interface PiSessionEntry {
   readonly isUserMessage: boolean;
   /** Pi's `timestamp` as epoch milliseconds; null when missing or unparsable. */
   readonly timestamp: number | null;
+  readonly outputTokens: number | undefined;
+  readonly durationMs: number | undefined;
 }
 
 interface PiSessionListing {
@@ -4187,17 +4210,23 @@ function readPiSessionEntry(entry: unknown): [string, PiSessionEntry] | null {
   const parentId = recordField(entry, "parentId");
   if (id === undefined || (parentId !== null && typeof parentId !== "string")) return null;
   const timestamp = recordString(entry, "timestamp");
+  const message = recordField(entry, "message");
+  const isMessage = recordField(entry, "type") === "message";
+  const role = isMessage ? recordString(message, "role") : undefined;
+  const output =
+    role === "assistant" ? recordNumber(recordField(message, "usage"), "output") : undefined;
+  const durationMs = role === "assistant" ? recordNumber(message, "durationMs") : undefined;
   return [
     id,
     {
       parentId,
-      isUserMessage:
-        recordField(entry, "type") === "message" &&
-        recordString(recordField(entry, "message"), "role") === "user",
+      isUserMessage: role === "user",
       timestamp:
         timestamp === undefined
           ? null
           : Option.getOrNull(Option.map(DateTime.make(timestamp), DateTime.toEpochMillis)),
+      outputTokens: output !== undefined && output > 0 ? Math.trunc(output) : undefined,
+      durationMs: durationMs !== undefined && durationMs > 0 ? Math.trunc(durationMs) : undefined,
     },
   ];
 }

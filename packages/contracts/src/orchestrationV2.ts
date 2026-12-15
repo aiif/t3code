@@ -253,6 +253,7 @@ export const OrchestrationV2ProviderTurnTokenUsage = Schema.Struct({
   autoCompactThreshold: Schema.optional(PositiveInt),
   promptCacheExpiresAt: Schema.optional(Schema.String),
   outputStats: Schema.optional(OrchestrationV2ProviderTurnOutputStats),
+  sessionOutputStats: Schema.optional(OrchestrationV2ProviderTurnOutputStats),
   updatedAt: Schema.String,
 });
 export type OrchestrationV2ProviderTurnTokenUsage =

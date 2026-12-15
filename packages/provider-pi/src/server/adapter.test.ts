@@ -658,6 +658,22 @@ describe("PiAdapterV2", () => {
   it.effect("records per-response output speed from completed assistant messages", () =>
     Effect.gen(function* () {
       const fake = yield* makeFakePi;
+      fake.queueEntries({
+        entries: [
+          {
+            type: "message",
+            id: "history-response",
+            parentId: null,
+            timestamp: "2026-12-15T00:00:00.000Z",
+            message: {
+              role: "assistant",
+              usage: { output: 100 },
+              durationMs: 5_000,
+            },
+          },
+        ],
+        leafId: "history-response",
+      });
       const { runtime, takeEvent } = yield* openRuntime(fake);
       const providerThread = yield* runtime.ensureThread({
         threadId: THREAD_ID,
@@ -688,16 +704,29 @@ describe("PiAdapterV2", () => {
         (event) =>
           event.type === "provider_turn.updated" && event.providerTurn.status === "completed",
       );
+      const expectedStats = {
+        lastOutputTokens: 28,
+        lastDurationMs: 2_000,
+        totalOutputTokens: 28,
+        totalDurationMs: 2_000,
+        responses: 1,
+      };
       assert.deepEqual(
         completed.type === "provider_turn.updated"
           ? completed.providerTurn.tokenUsage?.outputStats
           : undefined,
+        expectedStats,
+      );
+      assert.deepEqual(
+        completed.type === "provider_turn.updated"
+          ? completed.providerTurn.tokenUsage?.sessionOutputStats
+          : undefined,
         {
           lastOutputTokens: 28,
           lastDurationMs: 2_000,
-          totalOutputTokens: 28,
-          totalDurationMs: 2_000,
-          responses: 1,
+          totalOutputTokens: 128,
+          totalDurationMs: 7_000,
+          responses: 2,
         },
       );
     }).pipe(Effect.scoped, Effect.provide(layerTest)),

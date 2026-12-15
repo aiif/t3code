@@ -191,7 +191,7 @@ describe("summarizeTokenRates", () => {
     expect(summary.responses).toBe(2);
   });
 
-  it("prefers live streaming speed while tokens are arriving, then the latest response", () => {
+  it("prefers the completed response speed, falling back to live samples without stats", () => {
     const summary = summarizeTokenRates(
       [
         usage("2026-11-20T09:59:59.000Z", {
@@ -208,10 +208,57 @@ describe("summarizeTokenRates", () => {
       { outputTokens: 0, at: T0 },
       { outputTokens: 50, at: T0 + 2_000 },
     ]);
-    // Live samples are newer than the completed response timestamp.
-    expect(resolveLatestTokensPerSecond(summary, window, T0 + 2_000)).toBe(25);
-    // Once stale, the persistent latest-response rate takes over.
+    expect(resolveLatestTokensPerSecond(summary, window, T0 + 2_000)).toBe(20);
     expect(resolveLatestTokensPerSecond(summary, window, T0 + 30_000)).toBe(20);
+    expect(resolveLatestTokensPerSecond(summarizeTokenRates([], null), window, T0 + 2_000)).toBe(
+      25,
+    );
+  });
+
+  it("prefers session-scoped stats over summing turns", () => {
+    const summary = summarizeTokenRates(
+      [
+        {
+          providerThreadId: "thread-a",
+          tokenUsage: {
+            usedTokens: 10,
+            updatedAt: "2026-11-20T10:00:00.000Z",
+            sessionOutputStats: {
+              lastOutputTokens: 50,
+              lastDurationMs: 2_000,
+              totalOutputTokens: 150,
+              totalDurationMs: 6_000,
+              responses: 2,
+            },
+          },
+        },
+        {
+          providerThreadId: "thread-a",
+          tokenUsage: {
+            usedTokens: 10,
+            updatedAt: "2026-11-20T10:00:10.000Z",
+            outputStats: {
+              lastOutputTokens: 50,
+              lastDurationMs: 2_000,
+              totalOutputTokens: 50,
+              totalDurationMs: 2_000,
+              responses: 1,
+            },
+            sessionOutputStats: {
+              lastOutputTokens: 75,
+              lastDurationMs: 2_500,
+              totalOutputTokens: 225,
+              totalDurationMs: 8_500,
+              responses: 3,
+            },
+          },
+        },
+      ],
+      "thread-a",
+    );
+    expect(summary.latestResponseRate).toBe(30);
+    expect(summary.averageRate).toBeCloseTo((225 * 1_000) / 8_500, 5);
+    expect(summary.responses).toBe(3);
   });
 });
 

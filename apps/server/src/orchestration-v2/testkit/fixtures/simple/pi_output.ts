@@ -44,6 +44,7 @@ export function assertPiSettledTokenUsage(
     const {
       updatedAt: _updatedAt,
       outputStats: _outputStats,
+      sessionOutputStats: _sessionOutputStats,
       ...tokenUsage
     } = turn.tokenUsage ?? { updatedAt: "" };
     assert.deepEqual(tokenUsage, {
