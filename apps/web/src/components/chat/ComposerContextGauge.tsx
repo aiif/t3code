@@ -1,9 +1,11 @@
 import type { ContextWindowSnapshot } from "@t3tools/client-runtime/state/context-window";
 import {
-  deriveOutputTokensPerSecond,
   formatTokensPerSecond,
+  resolveLatestTokensPerSecond,
+  type TokenRateSummary,
   type TokenRateWindow,
 } from "@t3tools/client-runtime/state/token-rate";
+import { useGT, useLocale } from "gt-react";
 import type { ReactNode } from "react";
 
 import { formatContextWindowTokens } from "../../lib/contextWindow";
@@ -24,13 +26,15 @@ import type { ComposerControlSize } from "./ComposerControl";
 export interface ComposerContextGaugeInput {
   readonly usage: ContextWindowSnapshot;
   readonly rateWindow: TokenRateWindow | null;
-  /** Whether the thread is streaming; the rate label ticks only while it is. */
+  readonly rateSummary: TokenRateSummary;
+  /** Whether the thread is streaming; the live rate label ticks only while it is. */
   readonly running: boolean;
   readonly size?: ComposerControlSize;
 }
 
-/** The composer's always-on context readout: circular progress ring, and output rate while streaming. */
+/** The composer's always-on context readout: circular progress ring, output rate, and session average. */
 export function ComposerContextGauge(props: ComposerContextGaugeInput) {
+  const gt = useGT();
   const value = composerContextGaugeValue(props.usage);
   if (value === null) return null;
   const fill = composerContextGaugeFill(props.usage);
@@ -49,6 +53,12 @@ export function ComposerContextGauge(props: ComposerContextGaugeInput) {
   const size = props.size ?? "sm";
   const strokeDashoffset = deriveContextGaugeDashOffset(fill);
   const tickCoords = deriveThresholdTickCoordinates(tick);
+  const contextAriaLabel =
+    fill !== null
+      ? gt("Context: {used}% used", { used: fill })
+      : gt("Context: {usedTokens} tokens used", {
+          usedTokens: formatContextWindowTokens(props.usage.usedTokens),
+        });
 
   return (
     <Tooltip>
@@ -56,7 +66,7 @@ export function ComposerContextGauge(props: ComposerContextGaugeInput) {
         render={
           <div
             role="status"
-            aria-label={`Context: ${value} used`}
+            aria-label={contextAriaLabel}
             className={cn(
               "flex shrink-0 cursor-default items-center justify-center gap-1.5 whitespace-nowrap rounded-(--control-radius) border border-transparent outline-none transition-colors hover:bg-accent/60 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
               size === "xs" ? "h-6 min-w-6 px-1 text-xs" : "h-7 min-w-7 px-1.5 text-sm",
@@ -126,18 +136,31 @@ export function ComposerContextGauge(props: ComposerContextGaugeInput) {
                 />
               ) : null}
             </svg>
-            <span
-              ref={tickTextContent((nowMs) => {
-                const rate = deriveOutputTokensPerSecond(props.rateWindow, nowMs);
-                return rate === null ? "" : formatTokensPerSecond(rate);
-              }, props.running)}
-              className="text-xs text-muted-foreground tabular-nums empty:hidden font-medium"
-            />
+            <span className="flex items-baseline gap-1 text-xs tabular-nums font-medium">
+              <span
+                ref={tickTextContent((nowMs) => {
+                  const rate = resolveLatestTokensPerSecond(
+                    props.rateSummary,
+                    props.rateWindow,
+                    nowMs,
+                  );
+                  return rate === null ? "" : formatTokensPerSecond(rate);
+                }, props.running)}
+                className="text-muted-foreground empty:hidden"
+              />
+              {props.rateSummary.averageRate !== null ? (
+                <span className="text-muted-foreground/75">
+                  {gt("avg {rate}", {
+                    rate: formatTokensPerSecond(props.rateSummary.averageRate),
+                  })}
+                </span>
+              ) : null}
+            </span>
           </div>
         }
       />
       <TooltipPopup side="top">
-        <ContextGaugeTooltip usage={props.usage} fill={fill} />
+        <ContextGaugeTooltip usage={props.usage} fill={fill} rateSummary={props.rateSummary} />
       </TooltipPopup>
     </Tooltip>
   );
@@ -146,22 +169,31 @@ export function ComposerContextGauge(props: ComposerContextGaugeInput) {
 function ContextGaugeTooltip({
   usage,
   fill,
+  rateSummary,
 }: {
   readonly usage: ContextWindowSnapshot;
   readonly fill: number | null;
+  readonly rateSummary: TokenRateSummary;
 }) {
+  const gt = useGT();
+  const locale = useLocale();
   const usedTokens = formatContextWindowTokens(usage.usedTokens);
   const maxTokens = usage.maxTokens;
   const threshold = usage.autoCompactThreshold ?? null;
   const lines: ReactNode[] = [
     <span key="headline" className="text-foreground">
-      {fill !== null ? `Context: ${fill}% used` : `Context: ${usedTokens} tokens used`}
+      {fill !== null
+        ? gt("Context: {used}% used", { used: fill })
+        : gt("Context: {usedTokens} tokens used", { usedTokens })}
     </span>,
   ];
   if (maxTokens != null && maxTokens > 0) {
     lines.push(
       <span key="counts" className="text-muted-foreground">
-        {usage.usedTokens.toLocaleString("en-US")} of {maxTokens.toLocaleString("en-US")} tokens
+        {gt("{used} of {max} tokens", {
+          used: usage.usedTokens.toLocaleString(locale),
+          max: maxTokens.toLocaleString(locale),
+        })}
       </span>,
     );
   }
@@ -169,6 +201,37 @@ function ContextGaugeTooltip({
     lines.push(
       <span key="compaction" className="text-muted-foreground">
         {formatContextWindowCompactionMessage(threshold)}
+      </span>,
+    );
+  }
+  if (
+    rateSummary.latestResponseRate !== null &&
+    rateSummary.latestResponseOutputTokens !== null &&
+    rateSummary.latestResponseDurationMs !== null
+  ) {
+    lines.push(
+      <span key="latest-rate" className="text-muted-foreground">
+        {gt("Last response: {rate} ({tokens} tokens / {seconds}s)", {
+          rate: formatTokensPerSecond(rateSummary.latestResponseRate),
+          tokens: rateSummary.latestResponseOutputTokens.toLocaleString(locale),
+          seconds: (rateSummary.latestResponseDurationMs / 1000).toFixed(1),
+        })}
+      </span>,
+    );
+  }
+  if (
+    rateSummary.averageRate !== null &&
+    rateSummary.totalOutputTokens !== null &&
+    rateSummary.totalDurationMs !== null
+  ) {
+    lines.push(
+      <span key="average-rate" className="text-muted-foreground">
+        {gt("Session average: {rate} ({responses} responses, {tokens} tokens / {seconds}s)", {
+          rate: formatTokensPerSecond(rateSummary.averageRate),
+          responses: rateSummary.responses,
+          tokens: rateSummary.totalOutputTokens.toLocaleString(locale),
+          seconds: (rateSummary.totalDurationMs / 1000).toFixed(1),
+        })}
       </span>,
     );
   }

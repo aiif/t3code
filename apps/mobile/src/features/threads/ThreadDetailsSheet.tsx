@@ -8,10 +8,12 @@ import type { ThreadStructure } from "@t3tools/client-runtime/state/models";
 import {
   deriveLatestContextWindowSnapshot,
   latestProviderTurnTokenUsage,
+  latestProviderTurnTokenUsageEntry,
 } from "@t3tools/client-runtime/state/context-window";
 import {
-  deriveOutputTokensPerSecond,
   formatTokensPerSecond,
+  resolveLatestTokensPerSecond,
+  summarizeTokenRates,
 } from "@t3tools/client-runtime/state/token-rate";
 import type {
   ProviderInstanceId,
@@ -103,19 +105,28 @@ function useContextWindowReadout(projection: ThreadStructure | null) {
       : (projection.providerThreads.find(
           (thread) => thread.id === projection.thread.activeProviderThreadId,
         ) ?? null);
-  const liveUsage =
+  const liveEntry =
     projection === null
       ? null
-      : latestProviderTurnTokenUsage(projection.providerTurns, projection, providerThread);
+      : latestProviderTurnTokenUsageEntry(projection.providerTurns, providerThread);
+  const liveUsage =
+    liveEntry?.usage ??
+    (projection === null
+      ? null
+      : latestProviderTurnTokenUsage(projection.providerTurns, projection, providerThread));
   const contextWindow =
     projection === null
       ? null
       : deriveLatestContextWindowSnapshot(projection.visibleTurnItems, liveUsage, providerThread);
   const rateWindow = useOutputTokenRate(
     liveUsage,
-    liveUsage === null ? null : (providerThread?.id ?? "thread"),
+    liveEntry === null ? null : `${providerThread?.id ?? "thread"}:${liveEntry.turnId}`,
   );
-  return { contextWindow, rateWindow };
+  const rateSummary = summarizeTokenRates(
+    projection?.providerTurns ?? [],
+    providerThread?.id ?? null,
+  );
+  return { contextWindow, rateWindow, rateSummary };
 }
 
 /**
@@ -138,11 +149,9 @@ export function ThreadDetailsSheet(props: {
   const { height } = useWindowDimensions();
   const gt = useGT();
   const nowMs = useVisibleSecondClock(props.visible);
-  const { contextWindow, rateWindow } = useContextWindowReadout(props.structure);
-  const outputRate =
-    props.threadActive && rateWindow !== null
-      ? deriveOutputTokensPerSecond(rateWindow, nowMs)
-      : null;
+  const { contextWindow, rateWindow, rateSummary } = useContextWindowReadout(props.structure);
+  const outputRate = resolveLatestTokensPerSecond(rateSummary, rateWindow, nowMs);
+  const averageRate = rateSummary.averageRate;
   const gitMenu = useThreadGitMenuDefinition(props.gitControls);
   const gitRows = gitMenu?.items.filter(
     (item): item is Extract<typeof item, { readonly onPress: () => void }> => "onPress" in item,
@@ -211,11 +220,18 @@ export function ThreadDetailsSheet(props: {
                     />
                   </View>
                 ) : null}
-                {outputRate !== null ? (
-                  <Text className="text-xs text-foreground-muted tabular-nums">
-                    {gt("Output {rate}", { rate: formatTokensPerSecond(outputRate) })}
-                  </Text>
-                ) : null}
+                <View className="flex-row flex-wrap items-baseline gap-x-3 gap-y-0.5">
+                  {outputRate !== null ? (
+                    <Text className="text-xs text-foreground-muted tabular-nums">
+                      {gt("Output {rate}", { rate: formatTokensPerSecond(outputRate) })}
+                    </Text>
+                  ) : null}
+                  {averageRate !== null ? (
+                    <Text className="text-xs text-foreground-muted tabular-nums">
+                      {gt("Average {rate}", { rate: formatTokensPerSecond(averageRate) })}
+                    </Text>
+                  ) : null}
+                </View>
               </>
             )}
           </View>
@@ -299,7 +315,9 @@ export function ThreadContextGauge(props: {
   readonly onOpenDetails?: () => void;
 }) {
   const structure = useQuietThreadStructure(props.detailRef);
-  const { contextWindow, rateWindow } = useContextWindowReadout(structure?.projection ?? null);
+  const { contextWindow, rateWindow, rateSummary } = useContextWindowReadout(
+    structure?.projection ?? null,
+  );
   const nowMs = useVisibleSecondClock(props.threadActive);
   const gt = useGT();
   if (contextWindow === null) return null;
@@ -307,10 +325,8 @@ export function ThreadContextGauge(props: {
     contextWindow.usedPercentage == null
       ? null
       : Math.round(Math.max(0, Math.min(100, contextWindow.usedPercentage)));
-  const rate =
-    props.threadActive && rateWindow !== null
-      ? deriveOutputTokensPerSecond(rateWindow, nowMs)
-      : null;
+  const rate = resolveLatestTokensPerSecond(rateSummary, rateWindow, nowMs);
+  const averageRate = rateSummary.averageRate;
 
   const threshold = contextWindow.autoCompactThreshold ?? null;
   const maxTokens = contextWindow.maxTokens ?? null;
@@ -422,6 +438,11 @@ export function ThreadContextGauge(props: {
       {rate !== null ? (
         <Text className="text-2xs font-t3-medium text-foreground-muted tabular-nums">
           {formatTokensPerSecond(rate)}
+        </Text>
+      ) : null}
+      {averageRate !== null ? (
+        <Text className="text-2xs text-foreground-muted/75 tabular-nums">
+          {gt("avg {rate}", { rate: formatTokensPerSecond(averageRate) })}
         </Text>
       ) : null}
     </Pressable>

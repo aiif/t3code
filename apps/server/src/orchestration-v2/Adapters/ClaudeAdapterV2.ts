@@ -249,6 +249,12 @@ import {
 } from "@t3tools/provider-core/server/notification";
 import * as ProviderContinuationRequests from "@t3tools/provider-core/server/ProviderContinuationRequests";
 import {
+  makeOutputStatsTracker,
+  outputStatsSnapshot,
+  recordOutputResponse,
+  type OutputStatsTracker,
+} from "@t3tools/provider-core/server/outputStats";
+import {
   makeSubagentChildThread,
   makeSubagentConversationArtifacts,
   subagentThreadTitle,
@@ -5216,8 +5222,10 @@ interface ActiveClaudeTurnContext {
   streamUsage: {
     readonly messageId: string;
     requestedAt?: DateTime.Utc;
+    startedAtMs?: number;
     usage: ClaudeMessageUsage | null;
   } | null;
+  readonly outputStats: OutputStatsTracker;
   compactionTokens: number | undefined;
   readonly toolCalls: Map<string, ActiveClaudeToolCall>;
   // A successful status can precede the boundary that supplies its token counts.
@@ -6527,21 +6535,26 @@ export const makeClaudeAdapterV2 = Effect.fn("makeClaudeAdapterV2")(function* (
           // arrives after generation, so it leaves the cache expiry unknown.
           if (requestStarted && context.streamUsage !== null) context.streamUsage.requestedAt = now;
           const maxTokens = claudeContextWindow(context.input.modelSelection);
+          const outputStats = outputStatsSnapshot(context.outputStats);
           const tokenUsage =
             typeof usage === "number"
               ? {
                   usedTokens: usage,
                   maxTokens,
                   ...claudeAutoCompactThreshold(context.autoCompactWindow, maxTokens),
+                  ...(outputStats === undefined ? {} : { outputStats }),
                   updatedAt: DateTime.formatIso(now),
                 }
-              : claudeProviderTurnTokenUsage(
-                  usage,
-                  maxTokens,
-                  DateTime.formatIso(now),
-                  context.autoCompactWindow,
-                  context.streamUsage?.requestedAt,
-                );
+              : {
+                  ...claudeProviderTurnTokenUsage(
+                    usage,
+                    maxTokens,
+                    DateTime.formatIso(now),
+                    context.autoCompactWindow,
+                    context.streamUsage?.requestedAt,
+                  ),
+                  ...(outputStats === undefined ? {} : { outputStats }),
+                };
           if (typeof usage !== "number") {
             if (claudeMessageInputTokens(usage) <= 0) return;
             context.compactionTokens = undefined;
@@ -11037,14 +11050,26 @@ export const makeClaudeAdapterV2 = Effect.fn("makeClaudeAdapterV2")(function* (
               reasoning.streamBlocks.clear();
               context.assistant.streamBlocks.clear();
               const usage: ClaudeMessageUsage | undefined = event.message.usage;
+              const nowMs = DateTime.toEpochMillis(yield* DateTime.now);
               context.streamUsage =
-                usage === undefined ? null : { messageId: event.message.id, usage };
+                usage === undefined
+                  ? null
+                  : { messageId: event.message.id, usage, startedAtMs: nowMs };
               if (usage !== undefined) yield* emitContextUsage(context, usage, true);
             } else if (event.type === "message_delta") {
               const usage: typeof event.usage | undefined = event.usage;
               const stream = context.streamUsage;
               if (stream?.usage && usage !== undefined) {
                 stream.usage = mergeClaudeStreamUsage(stream.usage, usage);
+                if (stream.startedAtMs !== undefined) {
+                  const now = yield* DateTime.now;
+                  recordOutputResponse(
+                    context.outputStats,
+                    stream.messageId,
+                    stream.usage.output_tokens,
+                    DateTime.toEpochMillis(now) - stream.startedAtMs,
+                  );
+                }
                 yield* emitContextUsage(context, stream.usage);
               }
             } else if (
@@ -11518,16 +11543,38 @@ export const makeClaudeAdapterV2 = Effect.fn("makeClaudeAdapterV2")(function* (
               if (stream === null || stream.messageId !== message.message.id) {
                 context.streamUsage = { messageId: message.message.id, usage: snapshotUsage };
                 yield* emitContextUsage(context, snapshotUsage);
-              } else if (
-                stream.usage !== null &&
-                claudeMessageInputTokens(stream.usage) <= 0 &&
-                claudeMessageInputTokens(snapshotUsage) > 0
-              ) {
-                stream.usage = {
-                  ...snapshotUsage,
-                  output_tokens: Math.max(snapshotUsage.output_tokens, stream.usage.output_tokens),
-                };
-                yield* emitContextUsage(context, stream.usage);
+              } else {
+                let shouldEmit = false;
+                if (
+                  stream.usage !== null &&
+                  claudeMessageInputTokens(stream.usage) <= 0 &&
+                  claudeMessageInputTokens(snapshotUsage) > 0
+                ) {
+                  stream.usage = {
+                    ...snapshotUsage,
+                    output_tokens: Math.max(
+                      snapshotUsage.output_tokens,
+                      stream.usage.output_tokens,
+                    ),
+                  };
+                  shouldEmit = true;
+                }
+                if (stream.startedAtMs !== undefined) {
+                  const now = yield* DateTime.now;
+                  if (
+                    recordOutputResponse(
+                      context.outputStats,
+                      stream.messageId,
+                      snapshotUsage.output_tokens,
+                      DateTime.toEpochMillis(now) - stream.startedAtMs,
+                    )
+                  ) {
+                    shouldEmit = true;
+                  }
+                }
+                if (shouldEmit) {
+                  yield* emitContextUsage(context, stream.usage ?? snapshotUsage);
+                }
               }
             }
             const parentToolUseId = message.parent_tool_use_id;
@@ -13676,6 +13723,7 @@ export const makeClaudeAdapterV2 = Effect.fn("makeClaudeAdapterV2")(function* (
                 blocks: new Map(),
               },
               streamUsage: null,
+              outputStats: makeOutputStatsTracker(),
               compactionTokens: undefined,
               toolCalls: new Map(),
               compaction: null,

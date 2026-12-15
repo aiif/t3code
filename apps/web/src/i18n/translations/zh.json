@@ -12761,5 +12761,8 @@
   "cbb30ce4fb6d9bfd": "{count, plural, other {# 个工具}}",
   "b828de5f11cf4736": "上下文中：{tokens} token",
   "bdf8a15e78b5db50": "按需加载（搜索后）：{tokens} token",
-  "65be21ff76e6d2a9": "本会话中{count, plural, =0 {尚未} one {已调用一次} other {已调用 {count} 次}}"
+  "65be21ff76e6d2a9": "本会话中{count, plural, =0 {尚未} one {已调用一次} other {已调用 {count} 次}}",
+  "6de8545143467276": "平均 {rate}",
+  "f22b3635e50cc63a": "上次回复：{rate}（{tokens} tokens / {seconds}s）",
+  "e101b9b767d74d3f": "会话平均：{rate}（{responses} 条回复，{tokens} tokens / {seconds}s）"
 }

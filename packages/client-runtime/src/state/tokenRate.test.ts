@@ -3,8 +3,11 @@ import { describe, expect, it } from "vite-plus/test";
 import {
   TOKEN_RATE_WINDOW_MS,
   deriveOutputTokensPerSecond,
+  deriveRetainedOutputTokensPerSecond,
   formatTokensPerSecond,
   pushTokenRateSample,
+  resolveLatestTokensPerSecond,
+  summarizeTokenRates,
   tokenUsageSample,
   type TokenRateWindow,
 } from "./tokenRate.ts";
@@ -69,6 +72,17 @@ describe("pushTokenRateSample", () => {
     const older = pushTokenRateSample(window, "turn", { outputTokens: 99, updatedAtMs: T0 });
     expect(older).toBe(window);
   });
+
+  it("starts a fresh sample run when a new response restarts the tokens in the same turn", () => {
+    let window: TokenRateWindow | null = pushAll("turn", [
+      { outputTokens: 20, at: T0 },
+      { outputTokens: 80, at: T0 + 2_000 },
+    ]);
+    window = pushTokenRateSample(window, "turn", { outputTokens: 5, updatedAtMs: T0 + 3_000 });
+    expect(window.samples).toEqual([{ outputTokens: 5, updatedAtMs: T0 + 3_000 }]);
+    window = pushTokenRateSample(window, "turn", { outputTokens: 45, updatedAtMs: T0 + 5_000 });
+    expect(deriveOutputTokensPerSecond(window, T0 + 5_000)).toBe(20);
+  });
 });
 
 describe("deriveOutputTokensPerSecond", () => {
@@ -108,6 +122,96 @@ describe("deriveOutputTokensPerSecond", () => {
       { outputTokens: 100, at: T0 + 2_000 },
     ]);
     expect(deriveOutputTokensPerSecond(window, T0 + 2_000)).toBeNull();
+  });
+});
+
+describe("deriveRetainedOutputTokensPerSecond", () => {
+  it("keeps the last measurable rate after the stream goes stale", () => {
+    const window = pushAll("turn", [
+      { outputTokens: 100, at: T0 },
+      { outputTokens: 220, at: T0 + 4_000 },
+    ]);
+    expect(deriveOutputTokensPerSecond(window, T0 + 30_000)).toBeNull();
+    expect(deriveRetainedOutputTokensPerSecond(window)).toBe(30);
+  });
+});
+
+describe("summarizeTokenRates", () => {
+  const usage = (
+    updatedAt: string,
+    outputStats: {
+      lastOutputTokens: number;
+      lastDurationMs: number;
+      totalOutputTokens: number;
+      totalDurationMs: number;
+      responses: number;
+    },
+  ) => ({ tokenUsage: { usedTokens: 10, updatedAt, outputStats } });
+
+  it("takes the latest response speed and cumulative session average for one provider thread", () => {
+    const summary = summarizeTokenRates(
+      [
+        {
+          providerThreadId: "thread-a",
+          ...usage("2026-11-20T10:00:10.000Z", {
+            lastOutputTokens: 100,
+            lastDurationMs: 2_000,
+            totalOutputTokens: 100,
+            totalDurationMs: 2_000,
+            responses: 1,
+          }),
+        },
+        {
+          providerThreadId: "thread-b",
+          ...usage("2026-11-20T10:00:30.000Z", {
+            lastOutputTokens: 900,
+            lastDurationMs: 1_000,
+            totalOutputTokens: 900,
+            totalDurationMs: 1_000,
+            responses: 1,
+          }),
+        },
+        {
+          providerThreadId: "thread-a",
+          ...usage("2026-11-20T10:00:20.000Z", {
+            lastOutputTokens: 60,
+            lastDurationMs: 3_000,
+            totalOutputTokens: 60,
+            totalDurationMs: 3_000,
+            responses: 1,
+          }),
+        },
+      ],
+      "thread-a",
+    );
+    expect(summary.latestResponseRate).toBe(20);
+    expect(summary.averageRate).toBe(32);
+    expect(summary.totalOutputTokens).toBe(160);
+    expect(summary.totalDurationMs).toBe(5_000);
+    expect(summary.responses).toBe(2);
+  });
+
+  it("prefers live streaming speed while tokens are arriving, then the latest response", () => {
+    const summary = summarizeTokenRates(
+      [
+        usage("2026-11-20T09:59:59.000Z", {
+          lastOutputTokens: 100,
+          lastDurationMs: 5_000,
+          totalOutputTokens: 100,
+          totalDurationMs: 5_000,
+          responses: 1,
+        }),
+      ],
+      null,
+    );
+    const window = pushAll("turn", [
+      { outputTokens: 0, at: T0 },
+      { outputTokens: 50, at: T0 + 2_000 },
+    ]);
+    // Live samples are newer than the completed response timestamp.
+    expect(resolveLatestTokensPerSecond(summary, window, T0 + 2_000)).toBe(25);
+    // Once stale, the persistent latest-response rate takes over.
+    expect(resolveLatestTokensPerSecond(summary, window, T0 + 30_000)).toBe(20);
   });
 });
 

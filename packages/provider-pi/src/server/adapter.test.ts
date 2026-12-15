@@ -655,6 +655,54 @@ const startTurn = Effect.fnUntraced(function* (
 });
 
 describe("PiAdapterV2", () => {
+  it.effect("records per-response output speed from completed assistant messages", () =>
+    Effect.gen(function* () {
+      const fake = yield* makeFakePi;
+      const { runtime, takeEvent } = yield* openRuntime(fake);
+      const providerThread = yield* runtime.ensureThread({
+        threadId: THREAD_ID,
+        modelSelection: modelSelection("default"),
+        runtimePolicy,
+      });
+      yield* startTurn(runtime, providerThread);
+      yield* fake.takeRequest("prompt");
+      yield* fake.emit({ type: "response", command: "prompt", success: true });
+      yield* fake.emit({ type: "agent_start" });
+      yield* fake.emit({ type: "message_start", message: { role: "assistant", timestamp: 1_000 } });
+      yield* fake.emit({
+        type: "message_end",
+        message: {
+          role: "assistant",
+          usage: { input: 10, output: 28, reasoning: 2, totalTokens: 38 },
+          durationMs: 2_000,
+          stopReason: "stop",
+        },
+      });
+      fake.queueStats({
+        tokens: { input: 10, output: 28, cacheRead: 0, cacheWrite: 0 },
+        contextUsage: { tokens: 30, contextWindow: 1_000 },
+      });
+      fake.queueState({ isStreaming: false });
+      yield* fake.emit({ type: "agent_settled" });
+      const completed = yield* takeEvent(
+        (event) =>
+          event.type === "provider_turn.updated" && event.providerTurn.status === "completed",
+      );
+      assert.deepEqual(
+        completed.type === "provider_turn.updated"
+          ? completed.providerTurn.tokenUsage?.outputStats
+          : undefined,
+        {
+          lastOutputTokens: 28,
+          lastDurationMs: 2_000,
+          totalOutputTokens: 28,
+          totalDurationMs: 2_000,
+          responses: 1,
+        },
+      );
+    }).pipe(Effect.scoped, Effect.provide(layerTest)),
+  );
+
   it.effect(
     "replaces keyed extension statuses while idle without producing conversation items",
     () =>

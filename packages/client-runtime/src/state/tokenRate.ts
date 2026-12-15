@@ -1,4 +1,7 @@
-import type { OrchestrationV2ProviderTurnTokenUsage } from "@t3tools/contracts";
+import type {
+  OrchestrationV2ProviderTurn,
+  OrchestrationV2ProviderTurnTokenUsage,
+} from "@t3tools/contracts";
 
 /** Samples older than this behind the newest are dropped: speed is a short-term measure. */
 export const TOKEN_RATE_WINDOW_MS = 8_000;
@@ -11,7 +14,7 @@ export interface TokenRateSample {
   readonly updatedAtMs: number;
 }
 
-/** Rate tracking scoped to one provider turn; output token counts are per-turn cumulatives. */
+/** Rate tracking scoped to one provider turn; output token counts are per-response cumulatives. */
 export interface TokenRateWindow {
   readonly key: string;
   readonly samples: ReadonlyArray<TokenRateSample>;
@@ -34,6 +37,10 @@ export function pushTokenRateSample(
     const last = window.samples[window.samples.length - 1];
     // Upstream can replay or repeat a snapshot; only newer ones move the rate.
     if (last !== undefined && sample.updatedAtMs <= last.updatedAtMs) return window;
+    // A provider turn can contain several assistant responses whose output counts restart.
+    if (last !== undefined && sample.outputTokens < last.outputTokens) {
+      return { key, samples: [sample] };
+    }
   }
   const samples = window?.key === key ? window.samples : [];
   const cutoff = sample.updatedAtMs - TOKEN_RATE_WINDOW_MS;
@@ -41,6 +48,17 @@ export function pushTokenRateSample(
     -MAX_SAMPLES,
   );
   return { key, samples: bounded };
+}
+
+function rateFromSamples(samples: ReadonlyArray<TokenRateSample>): number | null {
+  if (samples.length < 2) return null;
+  const newest = samples[samples.length - 1]!;
+  const oldest = samples[0]!;
+  const spanMs = newest.updatedAtMs - oldest.updatedAtMs;
+  if (spanMs < MIN_SPAN_MS) return null;
+  const delta = newest.outputTokens - oldest.outputTokens;
+  if (delta <= 0) return null;
+  return delta / (spanMs / 1_000);
 }
 
 /**
@@ -54,12 +72,96 @@ export function deriveOutputTokensPerSecond(
   if (window === null || window.samples.length < 2) return null;
   const newest = window.samples[window.samples.length - 1]!;
   if (nowMs - newest.updatedAtMs > TOKEN_RATE_WINDOW_MS) return null;
-  const oldest = window.samples[0]!;
-  const spanMs = newest.updatedAtMs - oldest.updatedAtMs;
-  if (spanMs < MIN_SPAN_MS) return null;
-  const delta = newest.outputTokens - oldest.outputTokens;
-  if (delta <= 0) return null;
-  return delta / (spanMs / 1_000);
+  return rateFromSamples(window.samples);
+}
+
+/** Last rate the kept samples could support, even after the stream has gone quiet. */
+export function deriveRetainedOutputTokensPerSecond(window: TokenRateWindow | null): number | null {
+  return window === null ? null : rateFromSamples(window.samples);
+}
+
+export interface TokenRateSummary {
+  readonly latestResponseRate: number | null;
+  readonly latestResponseOutputTokens: number | null;
+  readonly latestResponseDurationMs: number | null;
+  readonly averageRate: number | null;
+  readonly totalOutputTokens: number | null;
+  readonly totalDurationMs: number | null;
+  readonly responses: number;
+}
+
+export type TokenRateEntry = Pick<OrchestrationV2ProviderTurn, "tokenUsage"> & {
+  readonly providerThreadId?: string | null;
+};
+
+/**
+ * Latest whole-response rate and the thread's cumulative output rate. Uses per-response stats
+ * reported by adapters so both survive quiet periods and reloads.
+ */
+export function summarizeTokenRates(
+  entries: ReadonlyArray<TokenRateEntry>,
+  providerThreadId: string | null = null,
+): TokenRateSummary {
+  let latestRate: number | null = null;
+  let latestAtMs: number | null = null;
+  let latestOutputTokens: number | null = null;
+  let latestDurationMs: number | null = null;
+  let totalOutputTokens = 0;
+  let totalDurationMs = 0;
+  let responses = 0;
+
+  for (const entry of entries) {
+    if (providerThreadId !== null && entry.providerThreadId !== providerThreadId) continue;
+    const usage = entry.tokenUsage;
+    const stats = usage?.outputStats;
+    if (usage === undefined || stats === undefined) continue;
+
+    if (stats.lastOutputTokens > 0 && stats.lastDurationMs > 0) {
+      const parsed = Date.parse(usage.updatedAt);
+      const updatedAtMs = Number.isFinite(parsed) ? parsed : 0;
+      if (latestAtMs === null || updatedAtMs >= latestAtMs) {
+        latestAtMs = updatedAtMs;
+        latestOutputTokens = stats.lastOutputTokens;
+        latestDurationMs = stats.lastDurationMs;
+        latestRate = (stats.lastOutputTokens * 1_000) / stats.lastDurationMs;
+      }
+    }
+
+    if (stats.responses > 0 && stats.totalOutputTokens > 0 && stats.totalDurationMs > 0) {
+      totalOutputTokens += stats.totalOutputTokens;
+      totalDurationMs += stats.totalDurationMs;
+      responses += stats.responses;
+    }
+  }
+
+  return {
+    latestResponseRate: latestRate,
+    latestResponseOutputTokens: latestOutputTokens,
+    latestResponseDurationMs: latestDurationMs,
+    averageRate:
+      totalDurationMs > 0 && totalOutputTokens > 0
+        ? (totalOutputTokens * 1_000) / totalDurationMs
+        : null,
+    totalOutputTokens: totalDurationMs > 0 ? totalOutputTokens : null,
+    totalDurationMs: totalDurationMs > 0 ? totalDurationMs : null,
+    responses,
+  };
+}
+
+/**
+ * The rate to show as "current": live rolling speed while tokens are arriving, otherwise the
+ * latest completed response's speed, falling back to the last rolling samples for adapters that
+ * do not report response stats.
+ */
+export function resolveLatestTokensPerSecond(
+  summary: TokenRateSummary,
+  window: TokenRateWindow | null,
+  nowMs: number,
+): number | null {
+  const liveRate = deriveOutputTokensPerSecond(window, nowMs);
+  if (liveRate !== null) return liveRate;
+  if (summary.latestResponseRate !== null) return summary.latestResponseRate;
+  return deriveRetainedOutputTokensPerSecond(window);
 }
 
 export function formatTokensPerSecond(rate: number): string {

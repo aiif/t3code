@@ -231,6 +231,17 @@ export const OrchestrationV2ContextTransferResolution = Schema.Union([
 export type OrchestrationV2ContextTransferResolution =
   typeof OrchestrationV2ContextTransferResolution.Type;
 
+/** Per-response output generation totals for one provider turn, for live and session speed readouts. */
+export const OrchestrationV2ProviderTurnOutputStats = Schema.Struct({
+  lastOutputTokens: NonNegativeInt,
+  lastDurationMs: NonNegativeInt,
+  totalOutputTokens: NonNegativeInt,
+  totalDurationMs: NonNegativeInt,
+  responses: NonNegativeInt,
+});
+export type OrchestrationV2ProviderTurnOutputStats =
+  typeof OrchestrationV2ProviderTurnOutputStats.Type;
+
 export const OrchestrationV2ProviderTurnTokenUsage = Schema.Struct({
   usedTokens: NonNegativeInt,
   maxTokens: Schema.optional(Schema.NullOr(NonNegativeInt)),
@@ -241,6 +252,7 @@ export const OrchestrationV2ProviderTurnTokenUsage = Schema.Struct({
   promptCacheTtlMs: Schema.optional(PositiveInt),
   autoCompactThreshold: Schema.optional(PositiveInt),
   promptCacheExpiresAt: Schema.optional(Schema.String),
+  outputStats: Schema.optional(OrchestrationV2ProviderTurnOutputStats),
   updatedAt: Schema.String,
 });
 export type OrchestrationV2ProviderTurnTokenUsage =

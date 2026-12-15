@@ -12684,5 +12684,8 @@
   "cbb30ce4fb6d9bfd": "{count, plural, one {# tool} other {# tools}}",
   "b828de5f11cf4736": "In context: {tokens} tokens",
   "bdf8a15e78b5db50": "Deferred until searched: {tokens} tokens",
-  "65be21ff76e6d2a9": "Called {count, plural, =0 {not yet} one {once} other {# times}} in this thread"
+  "65be21ff76e6d2a9": "Called {count, plural, =0 {not yet} one {once} other {# times}} in this thread",
+  "6de8545143467276": "平均 {rate}",
+  "f22b3635e50cc63a": "直前の応答: {rate} ({tokens} トークン / {seconds}s)",
+  "e101b9b767d74d3f": "セッション平均: {rate} ({responses} 応答、{tokens} トークン / {seconds}s)"
 }

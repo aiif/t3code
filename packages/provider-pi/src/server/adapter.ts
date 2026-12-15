@@ -45,6 +45,13 @@ import * as Stream from "effect/Stream";
 import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
 
 import * as ProviderHost from "@t3tools/provider-core/server/ProviderHost";
+import {
+  beginOutputResponse,
+  makeOutputStatsTracker,
+  outputStatsSnapshot,
+  recordOutputResponse,
+  type OutputStatsTracker,
+} from "@t3tools/provider-core/server/outputStats";
 import { providerMessageTextWithAttachmentPaths } from "@t3tools/provider-core/server/attachmentPrompt";
 import { mcpToolPresentation } from "@t3tools/provider-core/server/mcpToolPresentation";
 import * as McpProviderSessions from "@t3tools/provider-core/server/McpProviderSessions";
@@ -366,6 +373,7 @@ interface ActivePiTurn {
   readonly itemOrdinals: Map<string, number>;
   nextItemOrdinal: number;
   messageOrdinal: number;
+  readonly outputStats: OutputStatsTracker;
   readonly streamItems: Map<string, PiStreamItemState>;
   readonly toolArgs: Map<string, unknown>;
   readonly toolStartedAt: Map<string, DateTime.Utc>;
@@ -1028,12 +1036,16 @@ export const makePiAdapterV2 = Effect.fn("makePiAdapterV2")(function* (
        */
       const reportLiveUsage =
         /* Provider events include streaming deltas; avoid a span for each update. */
-        Effect.fnUntraced(function* (turn: ActivePiTurn, usage: unknown) {
+        Effect.fnUntraced(function* (
+          turn: ActivePiTurn,
+          usage: unknown,
+          options?: { readonly force?: boolean },
+        ) {
           const usedTokens = nonNegativeInteger(usage, "totalTokens");
           if (
             usedTokens === undefined ||
             usedTokens === 0 ||
-            usedTokens === turn.lastLiveUsedTokens ||
+            (!options?.force && usedTokens === turn.lastLiveUsedTokens) ||
             contextWindow === null ||
             contextWindow === 0
           ) {
@@ -1043,6 +1055,7 @@ export const makePiAdapterV2 = Effect.fn("makePiAdapterV2")(function* (
           const inputTokens = nonNegativeInteger(usage, "input");
           const cachedInputTokens = nonNegativeInteger(usage, "cacheRead");
           const outputTokens = nonNegativeInteger(usage, "output");
+          const outputStats = outputStatsSnapshot(turn.outputStats);
           const updatedAt = yield* DateTime.now;
           yield* emit({
             type: "provider_turn.updated",
@@ -1056,6 +1069,7 @@ export const makePiAdapterV2 = Effect.fn("makePiAdapterV2")(function* (
                 ...(inputTokens === undefined ? {} : { inputTokens }),
                 ...(cachedInputTokens === undefined ? {} : { cachedInputTokens }),
                 ...(outputTokens === undefined ? {} : { outputTokens }),
+                ...(outputStats === undefined ? {} : { outputStats }),
                 updatedAt: DateTime.formatIso(updatedAt),
               },
             },
@@ -2075,9 +2089,17 @@ export const makePiAdapterV2 = Effect.fn("makePiAdapterV2")(function* (
         }
         const treeRefs =
           turn.stopTreeRefs !== undefined ? turn.stopTreeRefs : yield* captureTurnTreeRefs();
-        const tokenUsage = readUsage
+        const readTokenUsageResult = readUsage
           ? yield* readTokenUsage(turn.latestCompactionAfterTokens, completedAt)
           : undefined;
+        const outputStats = outputStatsSnapshot(turn.outputStats);
+        const tokenUsage =
+          readTokenUsageResult === undefined
+            ? undefined
+            : {
+                ...readTokenUsageResult,
+                ...(outputStats === undefined ? {} : { outputStats }),
+              };
         const failure = interrupted ? null : (turn.rejectedPromptFailure ?? turn.failure);
         yield* emit({
           type: "provider_turn.updated",
@@ -2309,10 +2331,14 @@ export const makePiAdapterV2 = Effect.fn("makePiAdapterV2")(function* (
             return;
           }
           case "message_start": {
-            const role = recordString(event["message"], "role");
+            const message = event["message"];
+            const role = recordString(message, "role");
             if (turn !== null && role === "assistant") {
               turn.sawAgentActivity = true;
               turn.messageOrdinal += 1;
+              const startedAt =
+                recordNumber(message, "timestamp") ?? DateTime.toEpochMillis(yield* DateTime.now);
+              beginOutputResponse(turn.outputStats, `message:${turn.messageOrdinal}`, startedAt);
             }
             const readSteer = role === "user" ? turn?.unreadSteers.shift() : undefined;
             if (turn !== null && readSteer !== undefined) {
@@ -2369,6 +2395,24 @@ export const makePiAdapterV2 = Effect.fn("makePiAdapterV2")(function* (
             const message = event["message"];
             if (recordString(message, "role") !== "assistant") return;
             yield* completeOpenStreamItems(turn);
+            const usage = recordField(message, "usage") ?? event["usage"];
+            const outputTokens = nonNegativeInteger(usage, "output");
+            const startedAtMs = turn.outputStats.activeStartedAtMs;
+            const parsedDuration = recordNumber(message, "durationMs");
+            const durationMs =
+              parsedDuration ??
+              (startedAtMs === null
+                ? 0
+                : DateTime.toEpochMillis(yield* DateTime.now) - startedAtMs);
+            if (outputTokens !== undefined) {
+              recordOutputResponse(
+                turn.outputStats,
+                `message:${turn.messageOrdinal}`,
+                outputTokens,
+                durationMs,
+              );
+            }
+            yield* reportLiveUsage(turn, usage, { force: true });
             const reportedProvider = recordString(message, "provider");
             const reportedModelId = recordString(message, "model");
             if (reportedProvider && reportedModelId) {
@@ -3462,6 +3506,7 @@ export const makePiAdapterV2 = Effect.fn("makePiAdapterV2")(function* (
               itemOrdinals: new Map(),
               nextItemOrdinal: turnInput.providerTurnOrdinal * 100 + 1,
               messageOrdinal: 0,
+              outputStats: makeOutputStatsTracker(),
               streamItems: new Map(),
               toolArgs: new Map(),
               toolStartedAt: new Map(),

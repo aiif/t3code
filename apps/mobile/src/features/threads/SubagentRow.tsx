@@ -16,8 +16,9 @@ import {
 } from "@t3tools/client-runtime/state/subagentRuntime";
 import { formatSubagentEffort } from "@t3tools/client-runtime/state/thread-execution";
 import {
-  deriveOutputTokensPerSecond,
   formatTokensPerSecond,
+  resolveLatestTokensPerSecond,
+  summarizeTokenRates,
 } from "@t3tools/client-runtime/state/token-rate";
 import type { EnvironmentId, OrchestrationV2Subagent } from "@t3tools/contracts";
 import { useAtomValue } from "@effect/atom-react";
@@ -92,6 +93,7 @@ export function SubagentRow(props: {
     liveUsage,
     subagent.providerThreadId ?? (subagent.id === undefined ? null : `subagent:${subagent.id}`),
   );
+  const rateSummary = summarizeTokenRates([{ tokenUsage: liveUsage ?? undefined }]);
   const contextUsage: SubagentContextUsage | null =
     liveUsage === null
       ? null
@@ -101,7 +103,9 @@ export function SubagentRow(props: {
   const active = ["pending", "running", "waiting"].includes(subagent.status);
   const nowMs = useVisibleSecondClock(active);
   const outputRate =
-    active && rateWindow !== null ? deriveOutputTokensPerSecond(rateWindow, nowMs) : null;
+    active && (rateWindow !== null || rateSummary.latestResponseRate !== null)
+      ? resolveLatestTokensPerSecond(rateSummary, rateWindow, nowMs)
+      : null;
   return (
     <View className="flex-row gap-3">
       <View className="h-5 justify-center">

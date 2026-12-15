@@ -5946,13 +5946,51 @@ it.layer(McpProviderSessions.layer)("OpenCode2 adapter", (it) => {
       const { runtime, thread } = yield* resumed([
         out("session.prompt", { sessionID: SESSION, text: "<any>" }),
         promptAccepted,
-        event("session.step.ended", {
-          sessionID: SESSION,
-          assistantMessageID: "msg_0eb735d5b001oAFVeY5jz3WD4Z",
-          finish: "stop",
-          cost: 0,
-          tokens: { input: 1200, output: 40, reasoning: 0, cache: { read: 300, write: 2500 } },
-        }),
+        {
+          type: "emit_inbound",
+          frame: {
+            type: "sdk.event",
+            event: {
+              id: "evt_usage_step_started",
+              created: 1_001,
+              type: "session.step.started",
+              location: { directory: WORK },
+              data: {
+                sessionID: SESSION,
+                assistantMessageID: "msg_0eb735d5b001oAFVeY5jz3WD4Z",
+                agent: "build",
+                model: { id: "big-pickle", providerID: "opencode", variant: "default" },
+                started: 1,
+              },
+              durable: { aggregateID: SESSION, seq: 1, version: 1 },
+            },
+          },
+        },
+        {
+          type: "emit_inbound",
+          frame: {
+            type: "sdk.event",
+            event: {
+              id: "evt_usage_step_ended",
+              created: 4_002,
+              type: "session.step.ended",
+              location: { directory: WORK },
+              data: {
+                sessionID: SESSION,
+                assistantMessageID: "msg_0eb735d5b001oAFVeY5jz3WD4Z",
+                finish: "stop",
+                cost: 0,
+                tokens: {
+                  input: 1200,
+                  output: 40,
+                  reasoning: 0,
+                  cache: { read: 300, write: 2500 },
+                },
+              },
+              durable: { aggregateID: SESSION, seq: 2, version: 1 },
+            },
+          },
+        },
         event("session.execution.succeeded", { sessionID: SESSION }),
       ]);
       const turn = yield* runtime.events.pipe(
@@ -5972,6 +6010,18 @@ it.layer(McpProviderSessions.layer)("OpenCode2 adapter", (it) => {
           cachedInputTokens: 300,
           cacheCreationTokens: 2500,
           outputTokens: 40,
+        },
+      );
+      assert.deepEqual(
+        settled?.type === "provider_turn.updated"
+          ? settled.providerTurn.tokenUsage?.outputStats
+          : undefined,
+        {
+          lastOutputTokens: 40,
+          lastDurationMs: 4_001,
+          totalOutputTokens: 40,
+          totalDurationMs: 4_001,
+          responses: 1,
         },
       );
     }),

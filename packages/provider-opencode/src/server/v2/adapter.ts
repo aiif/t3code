@@ -62,6 +62,12 @@ import * as Semaphore from "effect/Semaphore";
 import * as Stream from "effect/Stream";
 
 import * as ProviderHost from "@t3tools/provider-core/server/ProviderHost";
+import {
+  makeOutputStatsTracker,
+  outputStatsSnapshot,
+  recordOutputResponse,
+  type OutputStatsTracker,
+} from "@t3tools/provider-core/server/outputStats";
 import * as OpenCode2Client from "./OpenCode2Client.ts";
 import * as OpenCode2Server from "./OpenCode2Server.ts";
 import * as OpenCodeRuntime from "../OpenCodeRuntime.ts";
@@ -251,6 +257,8 @@ interface ActiveTurn {
     output: number;
     reasoning: number;
   };
+  readonly outputStats: OutputStatsTracker;
+  readonly stepStartedAt: Map<string, number>;
   // Steps OpenCode started; a step that ends without tokens leaves the total partial.
   startedSteps: number;
   // A reconnect dropped events, so steps may have ended unseen.
@@ -794,6 +802,22 @@ const commandOf = (text: string) => {
 const skillMentions = (text: string) => [
   ...new Set([...text.matchAll(SKILL_MENTION_PATTERN)].flatMap((match) => match[2] ?? [])),
 ];
+
+const openCodeTokenUsage = (
+  tokens: Tokens,
+  maxTokens: number | null,
+  updatedAt: DateTime.Utc,
+  outputStats?: ReturnType<typeof outputStatsSnapshot>,
+) => ({
+  usedTokens: tokens.input + tokens.cache.read + tokens.cache.write + tokens.output,
+  maxTokens,
+  inputTokens: tokens.input + tokens.cache.read + tokens.cache.write,
+  cachedInputTokens: tokens.cache.read,
+  outputTokens: tokens.output,
+  reasoningOutputTokens: tokens.reasoning,
+  ...(outputStats === undefined ? {} : { outputStats }),
+  updatedAt: DateTime.formatIso(updatedAt),
+});
 
 const turnTokenUsage = (turn: ActiveTurn, status: OrchestrationV2ProviderTurn["status"]) => {
   // A step whose start was missed, in a reconnect gap or as an unreadable event, ran on an unreported model.
@@ -1665,6 +1689,8 @@ export const make = Effect.fn("OpenCode2Adapter.make")(function* (instanceId: Pr
       ordinals: new Map(),
       nextOrdinal: providerTurn.ordinal * 100 + 1,
       usage: { input: 0, cached: 0, cacheWrite: 0, output: 0, reasoning: 0 },
+      outputStats: makeOutputStatsTracker(),
+      stepStartedAt: new Map(),
       startedSteps: 0,
       missedEvents: false,
       steps: 0,
@@ -2409,16 +2435,12 @@ export const make = Effect.fn("OpenCode2Adapter.make")(function* (instanceId: Pr
         ...(lastStep === undefined
           ? {}
           : {
-              tokenUsage: {
-                usedTokens:
-                  lastStep.input + lastStep.cache.read + lastStep.cache.write + lastStep.output,
-                maxTokens: window ?? null,
-                inputTokens: lastStep.input + lastStep.cache.read + lastStep.cache.write,
-                cachedInputTokens: lastStep.cache.read,
-                outputTokens: lastStep.output,
-                reasoningOutputTokens: lastStep.reasoning,
-                updatedAt: DateTime.formatIso(completedAt),
-              },
+              tokenUsage: openCodeTokenUsage(
+                lastStep,
+                window ?? null,
+                completedAt,
+                outputStatsSnapshot(turn.outputStats),
+              ),
             }),
       });
       // Subagent turns are runless; their calls own settlement.
@@ -2984,6 +3006,10 @@ export const make = Effect.fn("OpenCode2Adapter.make")(function* (instanceId: Pr
         case "session.step.started":
           turn.startedSteps += 1;
           turn.models.add(`${event.data.model.providerID}/${event.data.model.id}`);
+          turn.stepStartedAt.set(
+            String(event.data.assistantMessageID),
+            event.data.started ?? event.created,
+          );
           return;
         case "session.step.ended":
         case "session.step.failed": {
@@ -2996,6 +3022,29 @@ export const make = Effect.fn("OpenCode2Adapter.make")(function* (instanceId: Pr
           turn.usage.cacheWrite += tokens.cache.write;
           turn.usage.output += tokens.output + tokens.reasoning;
           turn.usage.reasoning += tokens.reasoning;
+          const stepKey = String(event.data.assistantMessageID);
+          const startedAt = turn.stepStartedAt.get(stepKey);
+          turn.stepStartedAt.delete(stepKey);
+          if (
+            startedAt !== undefined &&
+            recordOutputResponse(
+              turn.outputStats,
+              stepKey,
+              tokens.output + tokens.reasoning,
+              event.created - startedAt,
+            )
+          ) {
+            const now = yield* DateTime.now;
+            const tokenUsage = openCodeTokenUsage(
+              tokens,
+              windowOf(turn.input.runtimePolicy.cwd, turn.input.modelSelection.model) ?? null,
+              now,
+              outputStatsSnapshot(turn.outputStats),
+            );
+            const providerTurn = { ...turn.providerTurn, tokenUsage };
+            turn.providerTurn = providerTurn;
+            yield* emitProviderTurn(state, turn, providerTurn);
+          }
           return;
         }
         case "session.retry.scheduled":

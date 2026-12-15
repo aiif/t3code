@@ -297,6 +297,7 @@ import { useEnvironmentShellHasSnapshot } from "../state/shell";
 import { ChatComposer, type ChatComposerHandle } from "./chat/ChatComposer";
 import { ComposerContextGauge } from "./chat/ComposerContextGauge";
 import { useOutputTokenRate } from "./chat/useOutputTokenRate";
+import { summarizeTokenRates } from "@t3tools/client-runtime/state/token-rate";
 import { DraftHeroHeadline } from "./chat/DraftHeroHeadline";
 import { ExpandedImageDialogHost, openExpandedImagePreview } from "./chat/ExpandedImageDialog";
 import {
@@ -1586,11 +1587,16 @@ export default function ChatView(props: ChatViewProps) {
       ? null
       : `${activeProviderThread?.id ?? "thread"}:${activeTokenUsageEntry.turnId}`,
   );
+  const outputRateSummary = summarizeTokenRates(
+    serverProjection?.providerTurns ?? [],
+    activeProviderThread?.id ?? null,
+  );
   const composerContextGauge =
     activeContextWindow === null ? null : (
       <ComposerContextGauge
         usage={activeContextWindow}
         rateWindow={outputRateWindow}
+        rateSummary={outputRateSummary}
         running={isWorking}
       />
     );

@@ -931,6 +931,27 @@ describe("OpenCodeAdapterV2", () => {
             }),
           );
           yield* Effect.promise(() => nativeEvents.push(step("old", "old-assistant")));
+          yield* Effect.promise(() =>
+            nativeEvents.push({
+              type: "message.updated",
+              properties: {
+                sessionID: "root",
+                info: {
+                  id: "assistant",
+                  sessionID: "root",
+                  role: "assistant",
+                  time: { created: 1, completed: 5_001 },
+                  tokens: {
+                    input: 10,
+                    output: 5,
+                    reasoning: 2,
+                    cache: { read: 3, write: 4 },
+                  },
+                  parentID: promptId,
+                },
+              },
+            }),
+          );
         }
         if (ending === "failed") {
           yield* Effect.promise(() =>
@@ -977,6 +998,15 @@ describe("OpenCodeAdapterV2", () => {
         if (ending === "completed") {
           assert.equal(completed?.providerTurn.tokenUsage?.usedTokens, 22);
           assert.equal(completed?.providerTurn.tokenUsage?.maxTokens, 200_000);
+        }
+        if (ending !== "unavailable") {
+          assert.deepEqual(completed?.providerTurn.tokenUsage?.outputStats, {
+            lastOutputTokens: 7,
+            lastDurationMs: 5_000,
+            totalOutputTokens: 7,
+            totalDurationMs: 5_000,
+            responses: 1,
+          });
         }
       }).pipe(Effect.provide(Layer.merge(IdAllocator.layer, McpProviderSessions.layer))),
   );

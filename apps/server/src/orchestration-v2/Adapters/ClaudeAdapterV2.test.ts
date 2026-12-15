@@ -10359,6 +10359,64 @@ describe("ClaudeAdapterV2 background wake turns", () => {
     ),
   );
 
+  it.effect("records per-response output speed from completed Claude messages", () =>
+    Effect.gen(function* () {
+      const harness = yield* makeWakeHarness;
+      yield* harness.runtime.startTurn(
+        makeClaudeTestTurnInput({
+          threadId: harness.threadId,
+          providerThread: harness.providerThread,
+          now: yield* DateTime.now,
+          attemptId: RunAttemptId.make("attempt-output-speed-stats"),
+          text: "Continue.",
+          attachments: [],
+        }),
+      );
+      const usage = { ...zeroUsage, input_tokens: 100, output_tokens: 2 };
+      yield* harness.offerAndWait(
+        usageStreamFrame({ type: "message_start", message: { id: "msg_speed", usage } }),
+      );
+      yield* TestClock.adjust("2 seconds");
+      yield* harness.offerAndWait(
+        usageStreamFrame({
+          type: "message_delta",
+          delta: { stop_reason: "end_turn", stop_sequence: null },
+          usage: { input_tokens: null, output_tokens: 40 },
+        }),
+      );
+      yield* harness.offerAndWait(
+        makeResultFrame({ uuid: "00000000-0000-4000-8000-000000000675", result: "Done." }),
+      );
+      const terminal = yield* Queue.take(harness.terminalReceipts);
+      assert.equal(terminal.status, "completed");
+      const usageWithStats = harness.events.findLast(
+        (event) =>
+          event.type === "provider_turn.updated" && event.providerTurn.tokenUsage?.outputStats,
+      );
+      assert.deepEqual(
+        usageWithStats?.type === "provider_turn.updated"
+          ? usageWithStats.providerTurn.tokenUsage?.outputStats
+          : undefined,
+        {
+          lastOutputTokens: 40,
+          lastDurationMs: 2_000,
+          totalOutputTokens: 40,
+          totalDurationMs: 2_000,
+          responses: 1,
+        },
+      );
+    }).pipe(
+      Effect.provide(
+        Layer.mergeAll(
+          IdAllocator.layer,
+          McpProviderSessions.layer,
+          NodeServices.layer,
+          NodeCrypto.layer,
+        ),
+      ),
+    ),
+  );
+
   it.effect("measures a model outside the catalog against the window Claude reports", () =>
     Effect.gen(function* () {
       const harness = yield* makeWakeHarness;

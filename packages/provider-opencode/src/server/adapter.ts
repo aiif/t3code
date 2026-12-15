@@ -57,6 +57,12 @@ import * as Stream from "effect/Stream";
 
 import { brokenVersionDetail } from "@t3tools/provider-core/server/compatibility";
 import * as ProviderHost from "@t3tools/provider-core/server/ProviderHost";
+import {
+  makeOutputStatsTracker,
+  outputStatsSnapshot,
+  recordOutputResponse,
+  type OutputStatsTracker,
+} from "@t3tools/provider-core/server/outputStats";
 import { mcpToolPresentation } from "@t3tools/provider-core/server/mcpToolPresentation";
 import * as McpProviderSessions from "@t3tools/provider-core/server/McpProviderSessions";
 import * as ProviderEventLoggers from "@t3tools/provider-core/server/ProviderEventLoggers";
@@ -267,9 +273,10 @@ function accumulateOpenCodeStepUsage(
 
 // The last step's prompt plus output is the context the next request starts from.
 function openCodeContextUsage(
-  lastStep: OpenCodeStepUsage | null,
+  lastStep: { readonly tokens: OpenCodeStepUsage["tokens"] } | null,
   contextWindow: number | undefined,
   completedAt: DateTime.Utc,
+  outputStats?: ReturnType<typeof outputStatsSnapshot>,
 ): Pick<OrchestrationV2ProviderTurn, "tokenUsage"> {
   if (lastStep === null) return {};
   const { tokens } = lastStep;
@@ -282,6 +289,7 @@ function openCodeContextUsage(
       cachedInputTokens: tokens.cache.read,
       outputTokens: tokens.output,
       reasoningOutputTokens: tokens.reasoning,
+      ...(outputStats === undefined ? {} : { outputStats }),
       updatedAt: DateTime.formatIso(completedAt),
     },
   };
@@ -289,6 +297,7 @@ function openCodeContextUsage(
 
 interface ActiveOpenCodeTurn {
   readonly usage: OpenCodeTurnTokenUsageAccumulator;
+  readonly outputStats: OutputStatsTracker;
   readonly isRoot: boolean;
   readonly threadId: ThreadId;
   readonly runId: ProviderAdapter.ProviderAdapterV2TurnInput["runId"] | null;
@@ -1311,6 +1320,7 @@ export const makeOpenCodeAdapterV2 = Effect.fn("makeOpenCodeAdapterV2")(function
                     turn.usage.lastStep,
                     variantCache.get(turn.modelSelection.model.trim())?.contextWindow,
                     completedAt,
+                    outputStatsSnapshot(turn.outputStats),
                   ),
                 }),
           };
@@ -2506,6 +2516,7 @@ export const makeOpenCodeAdapterV2 = Effect.fn("makeOpenCodeAdapterV2")(function
             completedAt: null,
           };
           const turn: ActiveOpenCodeTurn = {
+            outputStats: makeOutputStatsTracker(),
             isRoot: false,
             threadId: state.appThread.id,
             runId: null,
@@ -2811,6 +2822,39 @@ export const makeOpenCodeAdapterV2 = Effect.fn("makeOpenCodeAdapterV2")(function
             const part = turn.parts.get(partId);
             if (part?.type === "text" || part?.type === "reasoning") {
               yield* emitTextPart(state, turn, part, true);
+            }
+          }
+          if (
+            turn.usage.assistantOwnershipByMessageId.get(message.id) !== "other" &&
+            message.time.completed !== undefined
+          ) {
+            const tokens = message.tokens;
+            if (tokens !== undefined) {
+              const outputTokens = (tokens.output ?? 0) + (tokens.reasoning ?? 0);
+              const durationMs = message.time.completed - message.time.created;
+              if (
+                recordOutputResponse(turn.outputStats, message.id, outputTokens, durationMs) &&
+                outputTokens > 0
+              ) {
+                const now = yield* DateTime.now;
+                const tokenUsage = openCodeContextUsage(
+                  { tokens },
+                  variantCache.get(turn.modelSelection.model.trim())?.contextWindow,
+                  now,
+                  outputStatsSnapshot(turn.outputStats),
+                ).tokenUsage;
+                if (tokenUsage !== undefined) {
+                  const providerTurn = { ...turn.providerTurn, tokenUsage };
+                  Object.assign(turn.providerTurn, providerTurn);
+                  state.providerTurns.set(String(providerTurn.id), providerTurn);
+                  yield* emitProviderEvent({
+                    type: "provider_turn.updated",
+                    driver: OPENCODE_PROVIDER,
+                    threadId: turn.threadId,
+                    providerTurn,
+                  });
+                }
+              }
             }
           }
         });
@@ -3781,6 +3825,7 @@ export const makeOpenCodeAdapterV2 = Effect.fn("makeOpenCodeAdapterV2")(function
                 ? null
                 : yield* makeOpenCodeMessageId(messageIdClock);
               const turn: ActiveOpenCodeTurn = {
+                outputStats: makeOutputStatsTracker(),
                 isRoot: true,
                 threadId: turnInput.threadId,
                 runId: turnInput.runId,

@@ -9,8 +9,9 @@ import {
   subagentProviderTurnTokenUsage,
 } from "@t3tools/client-runtime/state/subagentRuntime";
 import {
-  deriveOutputTokensPerSecond,
   formatTokensPerSecond,
+  resolveLatestTokensPerSecond,
+  summarizeTokenRates,
 } from "@t3tools/client-runtime/state/token-rate";
 import { use, type ReactNode } from "react";
 import { useThreadShell, useProject } from "../../state/entities";
@@ -493,6 +494,7 @@ function SubagentTimelineLink(props: {
     liveUsage,
     agentProviderThreadId ?? (agent === null ? null : `subagent:${agent.id}`),
   );
+  const rateSummary = summarizeTokenRates([{ tokenUsage: liveUsage ?? undefined }]);
   const contextUsage =
     liveUsage === null
       ? null
@@ -585,10 +587,11 @@ function SubagentTimelineLink(props: {
           {Math.round(Math.max(0, Math.min(100, contextUsage.usedPercentage)))}%
         </span>
       ) : null}
-      {rateWindow !== null && isActiveSubagentStatus(liveStatus) ? (
+      {(rateWindow !== null || rateSummary.latestResponseRate !== null) &&
+      isActiveSubagentStatus(liveStatus) ? (
         <span
           ref={tickTextContent((nowMs) => {
-            const rate = deriveOutputTokensPerSecond(rateWindow, nowMs);
+            const rate = resolveLatestTokensPerSecond(rateSummary, rateWindow, nowMs);
             return rate === null ? "" : formatTokensPerSecond(rate);
           }, true)}
           className="shrink-0 text-xs text-muted-foreground tabular-nums"
