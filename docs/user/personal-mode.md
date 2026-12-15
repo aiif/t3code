@@ -250,13 +250,15 @@ A host-key session is a **guest** session. It can:
 - approve agent requests and answer questions;
 - stop or interrupt runs;
 - fork, archive, unarchive, settle, snooze, pin, and tag threads;
+- change server settings such as model favorites, defaults, and keybindings;
+- configure, install, sign in to, and update providers and their models;
+- switch a thread to another provider;
 - open terminals and run commands as the host's user, including from the phone.
 
 It cannot:
 
 - delete threads (owner-only safety default);
 - create, rename, or delete projects;
-- change server settings or manage providers and authentication;
 - edit files from the app's file browser (its terminal can still change them);
 - use the app's Git and pull-request controls;
 - manage access, pairing links, scheduled tasks, browser previews, or devices;
@@ -301,9 +303,9 @@ thread.
 
 ## Security model
 
-- A host key is fully trusted for that one host, including every project on it
-  and a shell as its user. Give it only to people who should operate that
-  machine.
+- A host key is fully trusted for that one host, including every project on it,
+  its settings and providers, and a shell as its user. Give it only to people
+  who should operate that machine.
 - A paired guest can ask the host for its other saved relay keys. That only adds
   routes back to the same host, so it grants nothing the guest did not already
   have.

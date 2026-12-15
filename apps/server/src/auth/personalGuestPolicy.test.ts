@@ -9,10 +9,12 @@ import { describe, expect, it } from "vite-plus/test";
 import { personalGuestMayCallRpc, personalGuestMayDispatch } from "./personalGuestPolicy.ts";
 
 describe("personal guest scopes", () => {
-  it("grants orchestration, read-only filesystem, and terminal access", () => {
+  it("grants orchestration, settings, providers, read-only filesystem, and terminal access", () => {
     expect(AuthPersonalGuestScopes).toEqual([
       "orchestration:read",
       "orchestration:operate",
+      "settings:write",
+      "providers:manage",
       "filesystem:read",
       "terminal:read",
       "terminal:operate",
@@ -61,10 +63,25 @@ describe("personal guest RPC allowlist", () => {
     }
   });
 
-  it("denies administration, previews, devices, project lifecycle, and Git writes", () => {
+  it("allows configuring host settings and providers", () => {
     for (const method of [
+      WS_METHODS.serverGetSettings,
       WS_METHODS.serverUpdateSettings,
       WS_METHODS.serverUpdateProvider,
+      WS_METHODS.serverRefreshProviders,
+      WS_METHODS.providerAuthStart,
+      WS_METHODS.providerAuthSubscribe,
+      WS_METHODS.providerAuthComplete,
+      WS_METHODS.providerAuthLogout,
+      WS_METHODS.providerInstallStart,
+      WS_METHODS.serverSetAcpRegistryProvider,
+    ]) {
+      expect(personalGuestMayCallRpc(method)).toBe(true);
+    }
+  });
+
+  it("denies administration, previews, devices, project lifecycle, and Git writes", () => {
+    for (const method of [
       WS_METHODS.serverUpdateServer,
       WS_METHODS.subscribeAuthAccess,
       WS_METHODS.previewOpen,
@@ -116,6 +133,12 @@ describe("personal guest command allowlist", () => {
     }
   });
 
+  it("allows switching a thread's provider while denying destructive thread commands", () => {
+    for (const command of ["thread.model-selection.set", "provider.switch"]) {
+      expect(personalGuestMayDispatch(command)).toBe(true);
+    }
+  });
+
   it("denies thread deletion, project adoption, Git and pull-request writes, and rollbacks", () => {
     for (const command of [
       "thread.delete",
@@ -124,7 +147,6 @@ describe("personal guest command allowlist", () => {
       "thread.pull-request.link",
       "thread.pull-request.unlink",
       "checkpoint.rollback",
-      "provider.switch",
       "thread.auto-settle.set",
       "thread.created.record",
     ]) {

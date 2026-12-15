@@ -182,15 +182,12 @@ export const AuthAdministrativeClientScopes = [
   AuthRelayConfigureScope,
 ] as const;
 
-/**
- * A personal-key session may drive work but not administer the host: no
- * settings, providers, access, preview, diagnostics, Git writes, filesystem
- * writes, relay management, or project lifecycle. Its terminal runs as the
- * server's user, so it can still change files there without `filesystem:write`.
- */
+/** Settings and providers are allowed; access, preview, diagnostics, Git writes, filesystem writes, relay management, and project lifecycle stay owner-only. */
 export const AuthPersonalGuestScopes = [
   AuthOrchestrationReadScope,
   AuthOrchestrationOperateScope,
+  AuthSettingsWriteScope,
+  AuthProvidersManageScope,
   AuthFilesystemReadScope,
   AuthTerminalReadScope,
   AuthTerminalOperateScope,

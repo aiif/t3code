@@ -19,6 +19,44 @@ const PERSONAL_GUEST_RPC_METHODS: ReadonlySet<string> = new Set<string>([
   WS_METHODS.serverGetHostResources,
   WS_METHODS.serverReportClientActivity,
 
+  // A guest may configure the host: settings (model favorites, defaults) and providers.
+  WS_METHODS.serverGetSettings,
+  WS_METHODS.serverUpdateSettings,
+  WS_METHODS.serverUpdateProvider,
+  WS_METHODS.serverRefreshProviders,
+  WS_METHODS.serverUpsertKeybinding,
+  WS_METHODS.serverRemoveKeybinding,
+  WS_METHODS.serverCheckSecretSource,
+  WS_METHODS.serverListTextGeneratorModels,
+  WS_METHODS.providerAuthStart,
+  WS_METHODS.providerAuthSubscribe,
+  WS_METHODS.providerAuthRespond,
+  WS_METHODS.providerAuthComplete,
+  WS_METHODS.providerAuthCancel,
+  WS_METHODS.providerAuthRemoveMethod,
+  WS_METHODS.providerAuthLogout,
+  WS_METHODS.providerConsumeResetCredit,
+  WS_METHODS.providerMcpSignInStart,
+  WS_METHODS.providerMcpSignInComplete,
+  WS_METHODS.providerInstallStart,
+  WS_METHODS.providerInstallSubscribe,
+  WS_METHODS.providerInstallCancel,
+  WS_METHODS.providerInstallRemove,
+  WS_METHODS.chatGptReconnectProfile,
+  WS_METHODS.chatGptImportProfile,
+  WS_METHODS.chatGptHandoffSubscribe,
+  WS_METHODS.serverSearchAcpRegistry,
+  WS_METHODS.serverPrepareAcpRegistryAgent,
+  WS_METHODS.serverUninstallAcpRegistryManagedBinary,
+  WS_METHODS.serverAcceptAcpRegistryUrlAuth,
+  WS_METHODS.serverListAcpRegistryProviders,
+  WS_METHODS.serverListAcpRegistrySessions,
+  WS_METHODS.serverSetAcpRegistryProvider,
+  WS_METHODS.serverDisableAcpRegistryProvider,
+  WS_METHODS.serverLogoutAcpRegistry,
+  WS_METHODS.serverImportAcpRegistrySession,
+  WS_METHODS.serverDeleteAcpRegistrySession,
+
   WS_METHODS.projectsListEntries,
   WS_METHODS.projectsListIgnoredFiles,
   WS_METHODS.projectsReadFile,
@@ -94,8 +132,8 @@ const PERSONAL_GUEST_RPC_METHODS: ReadonlySet<string> = new Set<string>([
 /**
  * Commands a personal-key session may dispatch. Denied commands change the
  * project or repository directly: thread delete, auto-settle settings, Git
- * merge-back, pull-request links, checkpoint rollback, provider switching, and
- * project adoption are all absent.
+ * merge-back, pull-request links, checkpoint rollback, and project adoption are
+ * all absent. Provider switching is allowed because guests configure providers.
  */
 const PERSONAL_GUEST_COMMANDS: ReadonlySet<OrchestrationV2Command["type"]> = new Set<
   OrchestrationV2Command["type"]
@@ -120,6 +158,7 @@ const PERSONAL_GUEST_COMMANDS: ReadonlySet<OrchestrationV2Command["type"]> = new
   "thread.runtime-mode.set",
   "thread.interaction-mode.set",
   "thread.model-selection.set",
+  "provider.switch",
   "message.dispatch",
   "run.interrupt",
   "queued-message.promote-to-steer",
