@@ -53,6 +53,17 @@ export const DeferringFailedCheck = Context.Reference<boolean>("t3/provider/Defe
   defaultValue: () => false,
 });
 
+/**
+ * True inside a `checkProvider` started by an explicit user refresh, so providers can bypass
+ * their cached catalogs without making periodic probes fetch them again.
+ */
+export const ForcingCatalogRefresh = Context.Reference<boolean>(
+  "t3/provider/ForcingCatalogRefresh",
+  {
+    defaultValue: () => false,
+  },
+);
+
 export const makeManagedServerProvider = Effect.fn("makeManagedServerProvider")(function* <
   Settings,
 >(input: {
@@ -155,7 +166,11 @@ export const makeManagedServerProvider = Effect.fn("makeManagedServerProvider")(
 
   const applySnapshotBase = Effect.fn("applySnapshot")(function* (
     nextSettings: Settings,
-    options?: { readonly forceRefresh?: boolean; readonly deferFailure?: boolean },
+    options?: {
+      readonly forceRefresh?: boolean;
+      readonly deferFailure?: boolean;
+      readonly forceCatalogRefresh?: boolean;
+    },
   ) {
     const previousSettings = yield* Ref.get(settingsRef);
     const settingsChanged =
@@ -189,6 +204,7 @@ export const makeManagedServerProvider = Effect.fn("makeManagedServerProvider")(
     const usageBeforeProbe = (yield* Ref.get(snapshotStateRef)).snapshot.usageLimits;
     const probedSnapshot = yield* input.checkProvider.pipe(
       Effect.provideService(DeferringFailedCheck, options?.deferFailure === true),
+      Effect.provideService(ForcingCatalogRefresh, options?.forceCatalogRefresh === true),
     );
     // One failed periodic check over a ready provider is often transient; recheck before showing it.
     if (
@@ -255,8 +271,10 @@ export const makeManagedServerProvider = Effect.fn("makeManagedServerProvider")(
     yield* restartSnapshotEnrichment(nextSettings, nextSnapshot, nextGeneration);
     return nextSnapshot;
   });
-  const applySnapshot = (nextSettings: Settings, options?: { readonly forceRefresh?: boolean }) =>
-    refreshSemaphore.withPermits(1)(applySnapshotBase(nextSettings, options));
+  const applySnapshot = (
+    nextSettings: Settings,
+    options?: { readonly forceRefresh?: boolean; readonly forceCatalogRefresh?: boolean },
+  ) => refreshSemaphore.withPermits(1)(applySnapshotBase(nextSettings, options));
 
   // Providers call this on every token-usage tick, usually without changing the snapshot.
   const applyUsageLimits: ManagedServerProvider["applyUsageLimits"] = Effect.fnUntraced(
@@ -299,7 +317,7 @@ export const makeManagedServerProvider = Effect.fn("makeManagedServerProvider")(
 
   const refreshSnapshot = Effect.fn("refreshSnapshot")(function* () {
     const nextSettings = yield* input.getSettings;
-    return yield* applySnapshot(nextSettings, { forceRefresh: true });
+    return yield* applySnapshot(nextSettings, { forceRefresh: true, forceCatalogRefresh: true });
   });
 
   const refreshUsage = Effect.fn("ManagedServerProvider.refreshUsage")(function* () {

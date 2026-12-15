@@ -54,6 +54,21 @@ const makePiSpawner = Effect.fnUntraced(function* (
       assert.isTrue(ChildProcess.isStandardCommand(command));
       if (!ChildProcess.isStandardCommand(command)) return yield* Effect.die("Unexpected pipeline");
       launches.push(command);
+      if (command.args.includes("update") && command.args.includes("--models")) {
+        return ChildProcessSpawner.makeHandle({
+          pid: ChildProcessSpawner.ProcessId(999_999_999),
+          exitCode: Effect.succeed(ChildProcessSpawner.ExitCode(0)),
+          isRunning: Effect.succeed(false),
+          kill: () => Effect.void,
+          unref: Effect.succeed(Effect.void),
+          stdin: Sink.drain,
+          stdout: Stream.succeed(encoder.encode("Model catalogs refreshed\n")),
+          stderr: Stream.empty,
+          all: Stream.empty,
+          getInputFd: () => Sink.drain,
+          getOutputFd: () => Stream.empty,
+        });
+      }
       const version = command.args.includes("--version");
       const stdout = yield* Queue.unbounded<Uint8Array>();
       const cwd = command.options.cwd;
@@ -170,8 +185,14 @@ it.layer(layerTest)("PiDriver workspace discovery", (it) => {
       );
       assert.equal(workspaceLaunch!.options.env?.PI_CODING_AGENT_DIR, "/isolated-pi");
       // Discovery processes are stopped as soon as they answer, so neither may start Pi's
-      // network refresh at launch.
+      // network refresh at launch. The update command runs separately and exits on its own.
       assert.isFalse(launches.some((launch) => launch.options.cwd === "/machine"));
+      const refresh = launches.find(
+        (launch) => launch.args.includes("update") && launch.args.includes("--models"),
+      );
+      assert.isDefined(refresh);
+      assert.notInclude(refresh!.args, "--offline");
+      assert.equal(refresh!.options.env?.PI_CODING_AGENT_DIR, "/isolated-pi");
       for (const isLaunch of [
         (cwd: string | undefined) => cwd?.endsWith("/pi-status-probe") === true,
         (cwd: string | undefined) => cwd === "/first",

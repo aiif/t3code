@@ -8,14 +8,19 @@ import {
 import type { PiSettings } from "../settings.ts";
 import { causeErrorTag } from "@t3tools/shared/observability";
 import { resolveSpawnCommand } from "@t3tools/shared/shell";
+import { expandHomePath } from "@t3tools/provider-core/server/pathExpansion";
+import { ForcingCatalogRefresh } from "@t3tools/provider-core/server/managedProvider";
 import {
   brokenVersionDetail,
   noCompatibilityPolicy,
   type ProviderCompatibilityLookup,
 } from "@t3tools/provider-core/server/compatibility";
+import * as Clock from "effect/Clock";
 import * as Cause from "effect/Cause";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
+import * as FileSystem from "effect/FileSystem";
+import * as Path from "effect/Path";
 import * as Stream from "effect/Stream";
 import * as Exit from "effect/Exit";
 import * as Fiber from "effect/Fiber";
@@ -25,8 +30,10 @@ import * as Schema from "effect/Schema";
 import * as HttpClient from "effect/http/HttpClient";
 import * as ChildProcess from "effect/process/ChildProcess";
 import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
+import * as HostProcess from "@t3tools/shared/HostProcess";
 
 import { buildPiRpcLaunch, resolvePiLaunchArgs } from "./mcpInjection.ts";
+import { piHome } from "./usage.ts";
 import {
   makePiRpcConnection,
   PiRpcError,
@@ -66,6 +73,10 @@ const PI_PRESENTATION = {
 const VERSION_PROBE_TIMEOUT_MS = 10_000;
 const PI_RPC_DISCOVERY_TIMEOUT_MS = 30_000;
 const PI_TEXT_GENERATION_DISCOVERY_TIMEOUT_MS = 5_000;
+// Matches Pi's own remote model catalog refresh interval.
+const PI_MODEL_CATALOG_MAX_AGE_MS = 4 * 60 * 60 * 1000;
+// Pi aborts its catalog refresh after 15 s; give that timeout time to exit cleanly.
+const PI_MODEL_CATALOG_REFRESH_TIMEOUT_MS = 20_000;
 
 const decodePiAuthCheck = Schema.decodeUnknownOption(
   Schema.fromJsonString(Schema.Struct({ reason: Schema.optional(Schema.String) })),
@@ -139,6 +150,100 @@ function parseDiscoveredModels(
   }
   return Result.succeed(parsed);
 }
+
+function piAgentDirArgument(args: ReadonlyArray<string>): string | undefined {
+  let agentDir: string | undefined;
+  for (let index = 0; index < args.length; index += 1) {
+    const arg = args[index];
+    if (arg === "--agent-dir") {
+      agentDir = args[index + 1] || undefined;
+      index += 1;
+    } else if (arg?.startsWith("--agent-dir=")) {
+      agentDir = arg.slice("--agent-dir=".length) || undefined;
+    }
+  }
+  return agentDir;
+}
+
+const piModelCatalogStorePath = Effect.fn("PiProviderStatus.piModelCatalogStorePath")(function* (
+  environment: NodeJS.ProcessEnv,
+  launchArgs: ReadonlyArray<string>,
+  cwd: string | undefined,
+  path: Path.Path,
+) {
+  const platform = yield* HostProcess.Platform;
+  const hostHome = yield* HostProcess.HomeDirectory;
+  const home = piHome(environment, hostHome, platform);
+  const agentDirArg = piAgentDirArgument(launchArgs) ?? environment.PI_CODING_AGENT_DIR?.trim();
+  const agentDir = path.resolve(
+    cwd ?? ".",
+    agentDirArg === undefined ? path.join(home, ".pi", "agent") : expandHomePath(agentDirArg, home),
+  );
+  return path.join(agentDir, "models-store.json");
+});
+
+const piModelCatalogIsStale = Effect.fn("PiProviderStatus.piModelCatalogIsStale")(function* (
+  storePath: string,
+  fileSystem: FileSystem.FileSystem,
+) {
+  const info = yield* fileSystem.stat(storePath).pipe(Effect.option);
+  if (Option.isNone(info)) return true;
+  const mtime = Option.getOrUndefined(info.value.mtime);
+  if (mtime === undefined) return true;
+  const now = yield* Clock.currentTimeMillis;
+  return now - mtime.getTime() >= PI_MODEL_CATALOG_MAX_AGE_MS;
+});
+
+// Pi only refreshes its remote model catalogs in the interactive TUI. The short-lived RPC
+// probes stop as soon as they answer, so they run --offline and never trigger that refresh.
+// Run Pi's own catalog update to completion first, outside the probe's kill-on-response path.
+const refreshPiModelCatalogs = Effect.fn("PiProviderStatus.refreshPiModelCatalogs")(function* (
+  piSettings: PiSettings,
+  environment: NodeJS.ProcessEnv,
+  launchArgs: ReadonlyArray<string>,
+  cwd: string | undefined,
+) {
+  if (launchArgs.includes("--offline") || environment.PI_OFFLINE !== undefined) return;
+  const forced = yield* ForcingCatalogRefresh;
+  const fileSystem = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  if (!forced) {
+    const storePath = yield* piModelCatalogStorePath(environment, launchArgs, cwd, path);
+    if (!(yield* piModelCatalogIsStale(storePath, fileSystem))) return;
+  }
+  const agentDirArg = piAgentDirArgument(launchArgs);
+  const command = piSettings.binaryPath || "pi";
+  const spawnCommand = yield* resolveSpawnCommand(
+    command,
+    [...(agentDirArg === undefined ? [] : ["--agent-dir", agentDirArg]), "update", "--models"],
+    { env: environment },
+  );
+  const refreshExit = yield* spawnAndCollect(
+    command,
+    ChildProcess.make(spawnCommand.command, spawnCommand.args, {
+      env: environment,
+      shell: spawnCommand.shell,
+      ...(cwd === undefined ? {} : { cwd }),
+    }),
+  ).pipe(Effect.timeoutOption(PI_MODEL_CATALOG_REFRESH_TIMEOUT_MS), Effect.exit);
+  if (Exit.isFailure(refreshExit)) {
+    yield* Effect.logWarning("Pi model catalog refresh failed.", {
+      errorTag: causeErrorTag(refreshExit.cause),
+    });
+    return;
+  }
+  if (Option.isNone(refreshExit.value)) {
+    yield* Effect.logWarning("Pi model catalog refresh timed out.", {
+      timeoutMs: PI_MODEL_CATALOG_REFRESH_TIMEOUT_MS,
+    });
+    return;
+  }
+  if (refreshExit.value.value.code !== 0) {
+    yield* Effect.logWarning("Pi model catalog refresh failed.", {
+      exitCode: refreshExit.value.value.code,
+    });
+  }
+});
 
 const makePiDiscoveryConnection = Effect.fnUntraced(function* (
   piSettings: PiSettings,
@@ -437,7 +542,11 @@ export const checkPiProviderStatus = Effect.fn("checkPiProviderStatus")(function
   environment: NodeJS.ProcessEnv = process.env,
   cwd?: string,
   compatibility: ProviderCompatibilityLookup = noCompatibilityPolicy,
-): Effect.fn.Return<ServerProviderDraft, never, ChildProcessSpawner.ChildProcessSpawner> {
+): Effect.fn.Return<
+  ServerProviderDraft,
+  never,
+  ChildProcessSpawner.ChildProcessSpawner | FileSystem.FileSystem | Path.Path
+> {
   const checkedAt = DateTime.formatIso(yield* DateTime.now);
   const fallbackModels = piModelsFromSettings(piSettings.customModels);
 
@@ -575,6 +684,7 @@ export const checkPiProviderStatus = Effect.fn("checkPiProviderStatus")(function
     });
   }
 
+  yield* refreshPiModelCatalogs(piSettings, probeEnvironment, resolvedLaunchArgs.args, cwd);
   const discoveryExit = yield* discoverPiViaRpc(
     piSettings,
     probeEnvironment,

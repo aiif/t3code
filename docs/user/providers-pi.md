@@ -35,7 +35,9 @@ update it through that manager instead. For example, a Nix profile installation 
 
 ## What Carries Over
 
-T3 Code discovers the models reported by Pi and exposes their supported thinking levels. The
+T3 Code discovers the models reported by Pi and exposes their supported thinking levels. It runs
+`pi update --models` when Pi's model catalog cache is over four hours old or when you refresh the
+provider; a `--offline` launch argument or `PI_OFFLINE` keeps it offline. The
 thinking picker marks the discovered active model's configured level as its default without
 overriding it. Other models keep their Pi defaults when no level is selected. A model that lists
 `serviceTiers` (for example `[{ "id": "priority", "name": "Fast" }]`) in its Pi definition gets

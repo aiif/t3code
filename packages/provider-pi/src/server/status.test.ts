@@ -1,17 +1,23 @@
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { assert, describe, it } from "@effect/vitest";
 import * as Cause from "effect/Cause";
+import * as DateTime from "effect/DateTime";
+import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
 import * as Deferred from "effect/Deferred";
 import * as Fiber from "effect/Fiber";
+import * as FileSystem from "effect/FileSystem";
+import * as Path from "effect/Path";
 import * as TestClock from "effect/testing/TestClock";
 import * as Queue from "effect/Queue";
 import * as Schema from "effect/Schema";
 import * as Sink from "effect/Sink";
 import * as Stream from "effect/Stream";
 import * as ChildProcess from "effect/process/ChildProcess";
+import * as CommandLine from "effect/process/CommandLine";
 import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
 
+import { ForcingCatalogRefresh } from "@t3tools/provider-core/server/managedProvider";
 import { checkPiProviderStatus } from "./status.ts";
 
 const encoder = new TextEncoder();
@@ -129,11 +135,26 @@ const piDiscoverySpawner = (
     readonly startupDialog?: boolean;
     /** What `--no-approve` lists once project-local extensions are skipped. */
     readonly declinedProjectInventory?: unknown;
+    readonly onSpawn?: (args: ReadonlyArray<CommandLine.Word>) => void;
+    readonly modelCatalogRefresh?: {
+      readonly exitCode?: number;
+      readonly answered?: Effect.Effect<void>;
+    };
   } = {},
 ) =>
   Effect.succeed(
     ChildProcessSpawner.make((command) => {
       const args = ChildProcess.isStandardCommand(command) ? command.args : [];
+      options.onSpawn?.(args);
+      if (args.includes("update") && args.includes("--models")) {
+        return Effect.succeed(
+          processHandle({
+            stdout: "Model catalogs refreshed\n",
+            exitCode: options.modelCatalogRefresh?.exitCode ?? 0,
+            answered: options.modelCatalogRefresh?.answered ?? Effect.void,
+          }),
+        );
+      }
       if (args.includes("--version")) {
         return Effect.succeed(processHandle({ stdout: `pi ${options.version ?? "0.84.3"}\n` }));
       }
@@ -181,10 +202,34 @@ const BROKEN_ADVISORY = {
   recommendedRange: ">=1.0.0",
 } as const;
 
+const PI_AGENT_NOW = "2026-01-01T00:00:00Z";
+
+/** Isolates a probe from the real Pi agent directory and gives it a fresh catalog store. */
+const freshPiEnvironment = Effect.fnUntraced(function* (options?: {
+  readonly age?: Duration.Duration;
+}) {
+  const fileSystem = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  const now = DateTime.makeUnsafe(PI_AGENT_NOW);
+  yield* TestClock.setTime(DateTime.toEpochMillis(now));
+  const agentDir = yield* fileSystem.makeTempDirectoryScoped({ prefix: "t3-pi-agent-" });
+  const mtime = DateTime.toDateUtc(
+    options?.age === undefined ? now : DateTime.subtractDuration(now, options.age),
+  );
+  const storePath = path.join(agentDir, "models-store.json");
+  yield* fileSystem.writeFileString(storePath, "{}");
+  yield* fileSystem.utimes(storePath, mtime, mtime);
+  return {
+    agentDir,
+    environment: { ...process.env, PI_CODING_AGENT_DIR: agentDir },
+  };
+});
+
 describe("PiProvider", () => {
   it.effect("reports a version the policy rates broken as an error", () =>
     Effect.gen(function* () {
-      const snapshot = yield* checkPiProviderStatus(settings, undefined, undefined, () =>
+      const { environment } = yield* freshPiEnvironment();
+      const snapshot = yield* checkPiProviderStatus(settings, environment, undefined, () =>
         Effect.succeed(BROKEN_ADVISORY),
       ).pipe(
         Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, piProbeSpawner("0.84.2")),
@@ -197,7 +242,8 @@ describe("PiProvider", () => {
 
   it.effect("keeps compatible Pi selectable when optional discovery fails", () =>
     Effect.gen(function* () {
-      const snapshot = yield* checkPiProviderStatus(settings).pipe(
+      const { environment } = yield* freshPiEnvironment();
+      const snapshot = yield* checkPiProviderStatus(settings, environment).pipe(
         Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, piProbeSpawner("0.84.3")),
       );
       assert.equal(snapshot.status, "ready");
@@ -229,6 +275,7 @@ describe("PiProvider", () => {
     },
   ] as const)("gives `pi --version` 10 s when it $label", (row) =>
     Effect.gen(function* () {
+      const { environment } = yield* freshPiEnvironment();
       const spawned: Array<string> = [];
       const spawner = ChildProcessSpawner.make((command) => {
         const args = ChildProcess.isStandardCommand(command) ? command.args : [];
@@ -239,7 +286,7 @@ describe("PiProvider", () => {
             : processHandle({ stderr: "RPC startup failed", exitCode: 1 }),
         );
       });
-      const fiber = yield* checkPiProviderStatus(settings).pipe(
+      const fiber = yield* checkPiProviderStatus(settings, environment).pipe(
         Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, spawner),
         Effect.forkChild,
       );
@@ -254,8 +301,9 @@ describe("PiProvider", () => {
 
   it.effect("reports a known unauthenticated inventory when Pi returns no usable models", () =>
     Effect.gen(function* () {
+      const { environment } = yield* freshPiEnvironment();
       const spawner = yield* piDiscoverySpawner({ models: [] });
-      const snapshot = yield* checkPiProviderStatus(settings).pipe(
+      const snapshot = yield* checkPiProviderStatus(settings, environment).pipe(
         Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, spawner),
       );
       assert.equal(snapshot.status, "warning");
@@ -306,6 +354,7 @@ describe("PiProvider", () => {
     },
   ])("diagnoses Pi's active model readiness for $label", (row) =>
     Effect.gen(function* () {
+      const { environment } = yield* freshPiEnvironment();
       const spawner = yield* piDiscoverySpawner(
         {
           models: [
@@ -317,10 +366,13 @@ describe("PiProvider", () => {
         Effect.void,
         { version: row.version, state: { model: row.activeModel }, authCheck: row.authCheck },
       );
-      const snapshot = yield* checkPiProviderStatus({
-        ...settings,
-        launchArgs: row.launchArgs ?? "",
-      }).pipe(Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, spawner));
+      const snapshot = yield* checkPiProviderStatus(
+        {
+          ...settings,
+          launchArgs: row.launchArgs ?? "",
+        },
+        environment,
+      ).pipe(Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, spawner));
       assert.equal(snapshot.status, "ready");
       assert.equal(snapshot.auth.status, "authenticated");
       if (row.message === undefined) assert.isUndefined(snapshot.message);
@@ -330,6 +382,7 @@ describe("PiProvider", () => {
 
   it.effect("marks models that only load with Pi extensions as unusable for text generation", () =>
     Effect.gen(function* () {
+      const { environment } = yield* freshPiEnvironment();
       const spawner = yield* piDiscoverySpawner(
         {
           models: [
@@ -339,7 +392,7 @@ describe("PiProvider", () => {
         },
         { models: [{ provider: "anthropic", id: "claude-sonnet-4" }] },
       );
-      const snapshot = yield* checkPiProviderStatus(settings).pipe(
+      const snapshot = yield* checkPiProviderStatus(settings, environment).pipe(
         Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, spawner),
       );
       assert.deepEqual(
@@ -359,15 +412,19 @@ describe("PiProvider", () => {
     { label: "lists no models", extensionFreeInventory: { models: [] } },
   ])("makes Pi unusable for text generation when Pi without extensions $label", (row) =>
     Effect.gen(function* () {
+      const { environment } = yield* freshPiEnvironment();
       const spawner = yield* piDiscoverySpawner(
         { models: [{ provider: "demo", id: "extension-model" }] },
         row.extensionFreeInventory,
       );
-      const snapshot = yield* checkPiProviderStatus({
-        ...settings,
-        launchArgs: "--provider demo --model extension-model",
-        customModels: ["local/custom-alias"],
-      }).pipe(Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, spawner));
+      const snapshot = yield* checkPiProviderStatus(
+        {
+          ...settings,
+          launchArgs: "--provider demo --model extension-model",
+          customModels: ["local/custom-alias"],
+        },
+        environment,
+      ).pipe(Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, spawner));
       assert.equal(snapshot.status, "ready");
       assert.equal(snapshot.auth.status, "authenticated");
       // Pi default and custom models still run in chat, so the picker keeps them.
@@ -381,13 +438,14 @@ describe("PiProvider", () => {
 
   it.effect("preserves normal discovery when the extension-free model listing times out", () =>
     Effect.gen(function* () {
+      const { environment } = yield* freshPiEnvironment();
       const modelRequested = yield* Deferred.make<void>();
       const spawner = yield* piDiscoverySpawner(
         { models: [{ provider: "demo", id: "demo-model" }] },
         null,
         Deferred.succeed(modelRequested, undefined).pipe(Effect.asVoid),
       );
-      const fiber = yield* checkPiProviderStatus(settings).pipe(
+      const fiber = yield* checkPiProviderStatus(settings, environment).pipe(
         Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, spawner),
         Effect.forkChild,
       );
@@ -413,6 +471,7 @@ describe("PiProvider", () => {
 
   it.effect("advertises a model's service tiers beside its thinking levels", () =>
     Effect.gen(function* () {
+      const { environment } = yield* freshPiEnvironment();
       const spawner = yield* piDiscoverySpawner({
         models: [
           {
@@ -427,7 +486,7 @@ describe("PiProvider", () => {
           { provider: "anthropic", id: "claude-sonnet-4", reasoning: true },
         ],
       });
-      const snapshot = yield* checkPiProviderStatus(settings).pipe(
+      const snapshot = yield* checkPiProviderStatus(settings, environment).pipe(
         Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, spawner),
       );
       const descriptors = (slug: string) =>
@@ -466,6 +525,7 @@ describe("PiProvider", () => {
     "keeps project trust unless a startup dialog blocks discovery (dialog: $startupDialog, launch args '$launchArgs')",
     (row) =>
       Effect.gen(function* () {
+        const { environment } = yield* freshPiEnvironment();
         const spawner = yield* piDiscoverySpawner(
           {
             models: [
@@ -480,10 +540,13 @@ describe("PiProvider", () => {
             declinedProjectInventory: { models: [{ provider: "anthropic", id: "claude-opus" }] },
           },
         );
-        const snapshot = yield* checkPiProviderStatus({
-          ...settings,
-          launchArgs: row.launchArgs,
-        }).pipe(Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, spawner));
+        const snapshot = yield* checkPiProviderStatus(
+          {
+            ...settings,
+            launchArgs: row.launchArgs,
+          },
+          environment,
+        ).pipe(Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, spawner));
         assert.deepEqual(
           snapshot.models.map((model) => model.slug),
           row.models,
@@ -501,12 +564,111 @@ describe("PiProvider", () => {
     ],
   ] as const)("reports unknown authentication when Pi discovery returns %s", (_label, inventory) =>
     Effect.gen(function* () {
+      const { environment } = yield* freshPiEnvironment();
       const spawner = yield* piDiscoverySpawner(inventory);
-      const snapshot = yield* checkPiProviderStatus(settings).pipe(
+      const snapshot = yield* checkPiProviderStatus(settings, environment).pipe(
         Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, spawner),
       );
       assert.equal(snapshot.status, "ready");
       assert.equal(snapshot.auth.status, "unknown");
+    }).pipe(Effect.provide(NodeServices.layer)),
+  );
+
+  it.effect("refreshes a stale Pi model catalog before offline discovery", () =>
+    Effect.gen(function* () {
+      const { environment } = yield* freshPiEnvironment({ age: Duration.hours(5) });
+      const launches: Array<ReadonlyArray<CommandLine.Word>> = [];
+      const spawner = yield* piDiscoverySpawner(
+        {
+          models: [
+            {
+              provider: "opencode-go",
+              id: "deepseek-v4.1-flash",
+              name: "DeepSeek V4.1 Flash 1214",
+            },
+          ],
+        },
+        undefined,
+        undefined,
+        { version: "1.10.0", onSpawn: (args) => launches.push(args) },
+      );
+      const snapshot = yield* checkPiProviderStatus(settings, environment).pipe(
+        Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, spawner),
+      );
+      const refreshIndex = launches.findIndex(
+        (args) => args.includes("update") && args.includes("--models"),
+      );
+      const discoveryIndex = launches.findIndex((args) => args.includes("--mode"));
+      assert.isAtLeast(refreshIndex, 0);
+      assert.isBelow(refreshIndex, discoveryIndex);
+      assert.notInclude(launches[refreshIndex]!, "--offline");
+      assert.include(launches[discoveryIndex]!, "--offline");
+      assert.equal(
+        snapshot.models.find((model) => model.slug === "opencode-go/deepseek-v4.1-flash")?.name,
+        "DeepSeek V4.1 Flash 1214",
+      );
+    }).pipe(Effect.provide(NodeServices.layer)),
+  );
+
+  it.effect("skips a fresh catalog refresh but honors an explicit provider refresh", () =>
+    Effect.gen(function* () {
+      const { environment } = yield* freshPiEnvironment();
+      const launches: Array<ReadonlyArray<CommandLine.Word>> = [];
+      const spawner = yield* piDiscoverySpawner(
+        { models: [{ provider: "anthropic", id: "claude-sonnet-4" }] },
+        undefined,
+        undefined,
+        { version: "1.10.0", onSpawn: (args) => launches.push(args) },
+      );
+      const isRefresh = (args: ReadonlyArray<CommandLine.Word>) =>
+        args.includes("update") && args.includes("--models");
+      yield* checkPiProviderStatus(settings, environment).pipe(
+        Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, spawner),
+      );
+      assert.isFalse(launches.some(isRefresh));
+      yield* checkPiProviderStatus(settings, environment).pipe(
+        Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, spawner),
+        Effect.provideService(ForcingCatalogRefresh, true),
+      );
+      assert.isTrue(launches.some(isRefresh));
+    }).pipe(Effect.provide(NodeServices.layer)),
+  );
+
+  it.effect("does not refresh Pi model catalogs when launch args disable networking", () =>
+    Effect.gen(function* () {
+      const { environment } = yield* freshPiEnvironment({ age: Duration.hours(5) });
+      const launches: Array<ReadonlyArray<CommandLine.Word>> = [];
+      const spawner = yield* piDiscoverySpawner(
+        { models: [{ provider: "anthropic", id: "claude-sonnet-4" }] },
+        undefined,
+        undefined,
+        { version: "1.10.0", onSpawn: (args) => launches.push(args) },
+      );
+      yield* checkPiProviderStatus({ ...settings, launchArgs: "--offline" }, environment).pipe(
+        Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, spawner),
+      );
+      assert.isFalse(launches.some((args) => args.includes("update")));
+    }).pipe(Effect.provide(NodeServices.layer)),
+  );
+
+  it.effect("keeps Pi discovery when the model catalog refresh fails", () =>
+    Effect.gen(function* () {
+      const { environment } = yield* freshPiEnvironment({ age: Duration.hours(5) });
+      const spawner = yield* piDiscoverySpawner(
+        { models: [{ provider: "anthropic", id: "claude-sonnet-4" }] },
+        undefined,
+        undefined,
+        { version: "1.10.0", modelCatalogRefresh: { exitCode: 1 } },
+      );
+      const snapshot = yield* checkPiProviderStatus(settings, environment).pipe(
+        Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, spawner),
+      );
+      assert.equal(snapshot.status, "ready");
+      assert.equal(snapshot.auth.status, "authenticated");
+      assert.includeMembers(
+        snapshot.models.map((model) => model.slug),
+        ["anthropic/claude-sonnet-4"],
+      );
     }).pipe(Effect.provide(NodeServices.layer)),
   );
 });
