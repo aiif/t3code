@@ -98,7 +98,7 @@ function ActionRow(props: {
   );
 }
 
-function useContextWindowReadout(projection: ThreadStructure | null) {
+function deriveProviderContextWindow(projection: ThreadStructure | null) {
   const providerThread =
     projection === null
       ? null
@@ -118,6 +118,12 @@ function useContextWindowReadout(projection: ThreadStructure | null) {
     projection === null
       ? null
       : deriveLatestContextWindowSnapshot(projection.visibleTurnItems, liveUsage, providerThread);
+  return { providerThread, liveEntry, liveUsage, contextWindow };
+}
+
+function useContextWindowReadout(projection: ThreadStructure | null) {
+  const { providerThread, liveEntry, liveUsage, contextWindow } =
+    deriveProviderContextWindow(projection);
   const rateWindow = useOutputTokenRate(
     liveUsage,
     liveEntry === null ? null : `${providerThread?.id ?? "thread"}:${liveEntry.turnId}`,
@@ -176,12 +182,28 @@ export function ThreadDetailsSheet(props: {
     contextWindow?.usedPercentage == null
       ? null
       : Math.round(Math.max(0, Math.min(100, contextWindow.usedPercentage)));
+  const rateReadout =
+    outputRate !== null || averageRate !== null ? (
+      <View className="items-end">
+        {outputRate !== null ? (
+          <Text className="text-xs text-foreground-muted tabular-nums">
+            {gt("Output {rate}", { rate: formatTokensPerSecond(outputRate) })}
+          </Text>
+        ) : null}
+        {averageRate !== null ? (
+          <Text className="text-2xs text-foreground-muted/75 tabular-nums">
+            {gt("avg {rate}", { rate: formatTokensPerSecond(averageRate) })}
+          </Text>
+        ) : null}
+      </View>
+    ) : undefined;
   return (
     <Modal visible animationType="slide" onRequestClose={props.onClose}>
       <View className="flex-1 bg-sheet">
         <SheetHeader
           presentation="inline"
           title={gt("Thread details")}
+          trailing={rateReadout}
           onClose={props.onClose}
           accessibilityLabel={gt("Close thread details")}
         />
@@ -220,18 +242,6 @@ export function ThreadDetailsSheet(props: {
                     />
                   </View>
                 ) : null}
-                <View className="flex-row flex-wrap items-baseline gap-x-3 gap-y-0.5">
-                  {outputRate !== null ? (
-                    <Text className="text-xs text-foreground-muted tabular-nums">
-                      {gt("Output {rate}", { rate: formatTokensPerSecond(outputRate) })}
-                    </Text>
-                  ) : null}
-                  {averageRate !== null ? (
-                    <Text className="text-xs text-foreground-muted tabular-nums">
-                      {gt("Average {rate}", { rate: formatTokensPerSecond(averageRate) })}
-                    </Text>
-                  ) : null}
-                </View>
               </>
             )}
           </View>
@@ -308,25 +318,19 @@ const CONTEXT_GAUGE_CIRCUMFERENCE = 2 * Math.PI * CONTEXT_GAUGE_RADIUS;
 
 const ThemedSvg = withUniwind(Svg);
 
-/** The composer's context readout: circular progress ring, and the output rate while streaming. */
+/** The composer's context readout: circular progress ring that opens the details panel. */
 export function ThreadContextGauge(props: {
   readonly detailRef: ScopedThreadRef | null;
-  readonly threadActive: boolean;
   readonly onOpenDetails?: () => void;
 }) {
   const structure = useQuietThreadStructure(props.detailRef);
-  const { contextWindow, rateWindow, rateSummary } = useContextWindowReadout(
-    structure?.projection ?? null,
-  );
-  const nowMs = useVisibleSecondClock(props.threadActive);
+  const contextWindow = deriveProviderContextWindow(structure?.projection ?? null).contextWindow;
   const gt = useGT();
   if (contextWindow === null) return null;
   const fill =
     contextWindow.usedPercentage == null
       ? null
       : Math.round(Math.max(0, Math.min(100, contextWindow.usedPercentage)));
-  const rate = resolveLatestTokensPerSecond(rateSummary, rateWindow, nowMs);
-  const averageRate = rateSummary.averageRate;
 
   const threshold = contextWindow.autoCompactThreshold ?? null;
   const maxTokens = contextWindow.maxTokens ?? null;
@@ -435,16 +439,6 @@ export function ThreadContextGauge(props: {
           ) : null}
         </ThemedSvg>
       </View>
-      {rate !== null ? (
-        <Text className="text-2xs font-t3-medium text-foreground-muted tabular-nums">
-          {formatTokensPerSecond(rate)}
-        </Text>
-      ) : null}
-      {averageRate !== null ? (
-        <Text className="text-2xs text-foreground-muted/75 tabular-nums">
-          {gt("avg {rate}", { rate: formatTokensPerSecond(averageRate) })}
-        </Text>
-      ) : null}
     </Pressable>
   );
 }

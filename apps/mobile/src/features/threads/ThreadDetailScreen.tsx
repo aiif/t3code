@@ -1932,9 +1932,6 @@ function ThreadDetailBody(
                         contextGauge={
                           <ThreadContextGauge
                             detailRef={props.selectedThreadDetailRef}
-                            threadActive={["preparing", "starting", "running"].includes(
-                              props.activityRun?.status ?? "",
-                            )}
                             onOpenDetails={props.onOpenDetails}
                           />
                         }
