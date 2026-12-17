@@ -13,6 +13,7 @@ import {
   getFallbackThreadIdAfterDelete,
   hasUnseenCompletion,
   orderItemsByPreferredIds,
+  prioritizeSidebarThreadsByStatus,
   pinOrderKeyBetween,
   resolveSidebarSweepKeys,
   resolveSidebarRowStatus,
@@ -373,6 +374,47 @@ describe("resolveSidebarRowStatus", () => {
       expect(hasUnseenCompletion(stopped)).toBe(false);
       expect(resolveThreadStatusPill({ thread: stopped })).toBeNull();
     }
+  });
+});
+
+describe("prioritizeSidebarThreadsByStatus", () => {
+  const runtime = (status: "running" | "preparing" | "idle") => ({
+    status,
+    activeRunId: null,
+    providerInstanceId: ProviderInstanceId.make("codex"),
+    providerName: "Codex",
+    lastError: null,
+    updatedAt: "2026-03-09T10:00:00.000Z",
+  });
+  const read = makeThread({
+    id: ThreadId.make("read"),
+    latestRun: makeLatestRun(),
+    lastVisitedAt: "2026-03-09T10:06:00.000Z",
+  });
+  const working = makeThread({
+    id: ThreadId.make("working"),
+    runtime: runtime("running"),
+  });
+  const waiting = makeThread({
+    id: ThreadId.make("waiting"),
+    runtime: runtime("idle"),
+  });
+  const done = makeThread({
+    id: ThreadId.make("done"),
+    latestRun: makeLatestRun(),
+    lastVisitedAt: "2026-03-09T10:01:00.000Z",
+  });
+  const preparing = makeThread({
+    id: ThreadId.make("preparing"),
+    runtime: runtime("preparing"),
+  });
+
+  it("moves working and unseen completion states ahead of every other status", () => {
+    expect(
+      prioritizeSidebarThreadsByStatus([read, working, waiting, done, preparing]).map(
+        (thread) => thread.id,
+      ),
+    ).toEqual(["working", "done", "preparing", "read", "waiting"]);
   });
 });
 
@@ -855,6 +897,43 @@ describe("sortScopedProjectsForSidebar", () => {
 });
 
 describe("sortSidebarV2ProjectGroups", () => {
+  it("puts project folders with working or done threads first", () => {
+    const doneProjectId = ProjectId.make("project-done");
+    const newerProjectId = ProjectId.make("project-newer");
+    const projects = [
+      {
+        ...makeProject({ id: doneProjectId, title: "A done project" }),
+        projectKey: "logical-done",
+        memberProjectRefs: [{ environmentId: localEnvironmentId, projectId: doneProjectId }],
+      },
+      {
+        ...makeProject({ id: newerProjectId, title: "Z newer project" }),
+        projectKey: "logical-newer",
+        memberProjectRefs: [{ environmentId: localEnvironmentId, projectId: newerProjectId }],
+      },
+    ];
+    const threads = [
+      makeThread({
+        id: ThreadId.make("thread-done"),
+        projectId: doneProjectId,
+        updatedAt: "2026-03-09T10:01:00.000Z",
+        latestRun: makeLatestRun(),
+        lastVisitedAt: "2026-03-09T10:01:00.000Z",
+      }),
+      makeThread({
+        id: ThreadId.make("thread-newer"),
+        projectId: newerProjectId,
+        updatedAt: "2026-03-09T10:05:00.000Z",
+      }),
+    ];
+
+    expect(
+      sortSidebarV2ProjectGroups(projects, threads, "updated_at", new Set()).map(
+        (project) => project.projectKey,
+      ),
+    ).toEqual(["logical-done", "logical-newer"]);
+  });
+
   it("does not let a hidden subagent thread reorder projects", () => {
     const olderProjectId = ProjectId.make("project-older");
     const newerProjectId = ProjectId.make("project-newer");

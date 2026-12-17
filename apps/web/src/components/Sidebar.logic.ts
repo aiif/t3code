@@ -1003,6 +1003,42 @@ export function resolveSidebarRowStatus(
   return hasUnseenRunFailure(thread) ? status : "ready";
 }
 
+type SidebarPriorityThreadInput = Pick<
+  SidebarThreadSummary,
+  | "hasActionableProposedPlan"
+  | "hasPendingApprovals"
+  | "hasPendingUserInput"
+  | "pendingSubagentRequest"
+  | "pendingGuestMessageCount"
+  | "interactionMode"
+  | "latestRun"
+  | "runtime"
+  | "lastVisitedAt"
+  | "pendingBackgroundTasks"
+  | "blockedOnThreadWait"
+>;
+
+/** Working threads and unseen completions lead the sidebar's active lists. */
+function isSidebarPriorityThread(thread: SidebarPriorityThreadInput): boolean {
+  const status = resolveSidebarRowStatus(thread);
+  return (
+    status === "preparing" ||
+    status === "working" ||
+    (status === "ready" && hasUnseenCompletion(thread))
+  );
+}
+
+export function prioritizeSidebarThreadsByStatus<T extends SidebarPriorityThreadInput>(
+  threads: readonly T[],
+): T[] {
+  const prioritized: T[] = [];
+  const others: T[] = [];
+  for (const thread of threads) {
+    (isSidebarPriorityThread(thread) ? prioritized : others).push(thread);
+  }
+  return [...prioritized, ...others];
+}
+
 /** What the window title says the open thread is doing, in the words its announcer uses. */
 export function resolveWindowTitleThreadStatus(
   thread: SidebarThreadStatusInput,
@@ -1417,6 +1453,7 @@ export function sortLogicalProjectsForSidebar<
   projects: readonly TProject[],
   threads: readonly TThread[],
   sortOrder: SidebarProjectSortOrder,
+  isPriorityThread?: (thread: TThread) => boolean,
 ): TProject[] {
   const groupKeyByProjectRef = new Map(
     projects.flatMap((project) =>
@@ -1439,18 +1476,28 @@ export function sortLogicalProjectsForSidebar<
     }
   }
 
-  return sortProjectsByActivity(
+  const sorted = sortProjectsByActivity(
     projects,
     sortOrder,
     (project) => threadsByProjectKey.get(project.projectKey) ?? [],
     (left, right) =>
       left.title.localeCompare(right.title) || left.projectKey.localeCompare(right.projectKey),
   );
+  if (isPriorityThread === undefined) return sorted;
+  const priorityProjectKeys = new Set<string>();
+  for (const [projectKey, projectThreads] of threadsByProjectKey) {
+    if (projectThreads.some(isPriorityThread)) priorityProjectKeys.add(projectKey);
+  }
+  return [
+    ...sorted.filter((project) => priorityProjectKeys.has(project.projectKey)),
+    ...sorted.filter((project) => !priorityProjectKeys.has(project.projectKey)),
+  ];
 }
 
 export function sortSidebarV2ProjectGroups<
   TProject extends LogicalSidebarProject,
   TThread extends ScopedSidebarThread &
+    SidebarPriorityThreadInput &
     Pick<SidebarThreadSummary, "environmentId" | "id" | "lineage">,
 >(
   projects: readonly TProject[],
@@ -1462,6 +1509,7 @@ export function sortSidebarV2ProjectGroups<
     projects,
     filterSidebarV2VisibleThreads(threads, null, delegatedUnderParent),
     sortOrder,
+    isSidebarPriorityThread,
   );
 }
 
