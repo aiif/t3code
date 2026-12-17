@@ -69,18 +69,35 @@ export function startThreadNotifications(
 ): () => void {
   const pending = new Map<
     string,
-    { environmentId: EnvironmentId; threadId: ThreadId; notification: Notification }
+    {
+      environmentId: EnvironmentId;
+      threadId: ThreadId;
+      notification: Notification;
+      acknowledged: boolean;
+    }
   >();
   const watched = new Map<EnvironmentId, WatchedEnvironment>();
 
+  const updateNotificationBadge = () => {
+    let count = 0;
+    for (const entry of pending.values()) {
+      if (!entry.acknowledged) count += 1;
+    }
+    setNotificationBadge(count);
+  };
   const trackNotification = (
     environmentId: EnvironmentId,
     threadId: ThreadId,
     notification: Notification,
   ) => {
     pending.get(notification.tag)?.notification.close();
-    pending.set(notification.tag, { environmentId, threadId, notification });
-    setNotificationBadge(pending.size);
+    pending.set(notification.tag, {
+      environmentId,
+      threadId,
+      notification,
+      acknowledged: false,
+    });
+    updateNotificationBadge();
   };
   // Toast ids by thread key, so hiding or opening a thread, or removing its environment, closes them.
   const openToasts = new Map<string, Array<ToastId>>();
@@ -116,18 +133,30 @@ export function startThreadNotifications(
       : null;
     const shouldClose = (key: string) => hidden.has(key) || (live !== null && !live.has(key));
     closeToasts(shouldClose);
-    const count = pending.size;
+    let removed = false;
     for (const [tag, entry] of pending) {
       if (!shouldClose(threadKey(entry))) continue;
       entry.notification.close();
       pending.delete(tag);
+      removed = true;
     }
-    if (count !== pending.size) setNotificationBadge(pending.size);
+    if (removed) updateNotificationBadge();
   };
   const clearPending = () => {
     for (const { notification } of pending.values()) notification.close();
     pending.clear();
     setNotificationBadge(0);
+  };
+  // Focusing the app clears the badge but keeps toasts live: a Windows toast clicked after the
+  // window already took focus still has to reach its click handler and open the thread.
+  const acknowledgePending = () => {
+    let changed = false;
+    for (const entry of pending.values()) {
+      if (entry.acknowledged) continue;
+      entry.acknowledged = true;
+      changed = true;
+    }
+    if (changed) updateNotificationBadge();
   };
 
   const present = (
@@ -210,9 +239,10 @@ export function startThreadNotifications(
     )
       return;
     try {
+      const tag = threadNotificationTag(environmentId, thread.id);
       const notification = new Notification(title, {
         body: thread.title,
-        tag: threadNotificationTag(environmentId, thread.id),
+        tag,
         silent: true,
         // Windows drops clicks after a toast moves into Notification Center.
         requireInteraction: kind === "completion" && isWindowsPlatform(navigator.platform),
@@ -220,6 +250,10 @@ export function startThreadNotifications(
       trackNotification(environmentId, thread.id, notification);
       notification.addEventListener("click", () => {
         notification.close();
+        if (pending.get(tag)?.notification === notification) {
+          pending.delete(tag);
+          updateNotificationBadge();
+        }
         window.focus();
         void window.desktopBridge?.revealWindow().catch(() => undefined);
         void router.navigate({
@@ -379,13 +413,14 @@ export function startThreadNotifications(
   const pruneRemovedEnvironments = () => {
     const activeIds = new Set(registry.get(environmentSummaries.environmentIdsAtom));
     closeToasts((key) => !activeIds.has(parseThreadKey(key).environmentId));
-    const count = pending.size;
+    let removed = false;
     for (const [tag, entry] of pending) {
       if (activeIds.has(entry.environmentId)) continue;
       entry.notification.close();
       pending.delete(tag);
+      removed = true;
     }
-    if (count !== pending.size) setNotificationBadge(pending.size);
+    if (removed) updateNotificationBadge();
   };
 
   // Listeners that only exist for some notification modes, rebuilt when the mode changes.
@@ -399,11 +434,12 @@ export function startThreadNotifications(
     clearPending();
     const stops: Array<() => void> = [];
     if (hasDesktopNotifications(nextMode)) {
-      const unsubscribeBadgeClear = window.desktopBridge?.onNotificationBadgeClear(clearPending);
-      window.addEventListener("focus", clearPending);
+      const unsubscribeBadgeClear =
+        window.desktopBridge?.onNotificationBadgeClear(acknowledgePending);
+      window.addEventListener("focus", acknowledgePending);
       stops.push(() => {
         unsubscribeBadgeClear?.();
-        window.removeEventListener("focus", clearPending);
+        window.removeEventListener("focus", acknowledgePending);
         clearPending();
       });
     }
