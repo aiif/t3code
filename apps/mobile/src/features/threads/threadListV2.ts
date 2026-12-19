@@ -257,6 +257,22 @@ export function threadHasUnseenCompletion(
   return completedAtMs > lastVisitedAtMs;
 }
 
+function isThreadListV2PriorityThread(thread: EnvironmentThreadShell): boolean {
+  const status = resolveThreadListV2RowStatus(thread);
+  return status === "working" || (status === "ready" && threadHasUnseenCompletion(thread));
+}
+
+function prioritizeThreadListV2Threads(
+  threads: readonly EnvironmentThreadShell[],
+): EnvironmentThreadShell[] {
+  const prioritized: EnvironmentThreadShell[] = [];
+  const others: EnvironmentThreadShell[] = [];
+  for (const thread of threads) {
+    (isThreadListV2PriorityThread(thread) ? prioritized : others).push(thread);
+  }
+  return [...prioritized, ...others];
+}
+
 export function resolveThreadListV2WokeAt(
   thread: EnvironmentThreadShell,
   options: { readonly now: string },
@@ -405,7 +421,10 @@ export function getThreadListV2OrderedSection(input: {
     input.pendingOrder?.section === input.section
       ? reconcilePendingThreadOrder(input.pendingOrder, ordered)
       : null;
-  return applyPendingThreadOrder(ordered, input.section, pending);
+  const orderedSection = applyPendingThreadOrder(ordered, input.section, pending);
+  return input.section === "active"
+    ? prioritizeThreadListV2Threads(orderedSection)
+    : orderedSection;
 }
 
 export interface ThreadListV2Item {
@@ -863,7 +882,9 @@ export function buildThreadListV2Items(input: {
 
   const orderedActive = workingShelfEnabled
     ? sortInboxThreadsByReturn(active, input.inboxReturnAt)
-    : applyPendingThreadOrder(sortThreadsForListV2(active), "active", pending);
+    : prioritizeThreadListV2Threads(
+        applyPendingThreadOrder(sortThreadsForListV2(active), "active", pending),
+      );
   const orderedWorking = sortWorkingThreadsBySend(working);
   const orderedSnoozed = [...snoozed].sort(
     (left, right) =>

@@ -386,6 +386,54 @@ describe("getThreadListV2OrderedSection", () => {
 });
 
 describe("buildThreadListV2Items", () => {
+  it("lists working and done threads ahead of every other active status", () => {
+    const runtime = {
+      status: "running" as const,
+      activeRunId: null,
+      providerInstanceId: ProviderInstanceId.make("codex"),
+      providerName: "Codex",
+      lastError: null,
+      updatedAt: "2026-06-01T00:00:00.000Z",
+    };
+    const layout = buildThreadListV2Items({
+      threads: [
+        makeThread({
+          id: ThreadId.make("other"),
+          title: "Other",
+          createdAt: "2026-06-01T12:00:00.000Z",
+          updatedAt: "2026-06-01T12:00:00.000Z",
+        }),
+        makeThread({
+          id: ThreadId.make("done"),
+          title: "Done",
+          createdAt: "2026-06-01T01:00:00.000Z",
+          latestRun: {
+            runId: RunId.make("run-done"),
+            status: "completed",
+            requestedAt: "2026-06-01T00:30:00.000Z",
+            startedAt: "2026-06-01T00:30:00.000Z",
+            completedAt: "2026-06-01T00:45:00.000Z",
+            assistantMessageId: null,
+          },
+          lastVisitedAt: "2026-06-01T00:00:00.000Z",
+        }),
+        makeThread({
+          id: ThreadId.make("working"),
+          title: "Working",
+          createdAt: "2026-06-01T00:00:00.000Z",
+          updatedAt: "2026-06-01T00:00:00.000Z",
+          runtime,
+        }),
+      ],
+      environmentId: null,
+      searchQuery: "",
+      now: NOW,
+    });
+
+    expect(layout.items.map((item) => item.thread.id)).toEqual(["done", "working", "other"]);
+    expect(layout.workingCount).toBe(0);
+  });
+
   it("hides snoozed threads and counts them — visibility parity with web", () => {
     const layout = buildThreadListV2Items({
       threads: [
