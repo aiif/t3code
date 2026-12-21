@@ -293,6 +293,21 @@ describe("GhosttyTerminalSurface visibility", () => {
     expect(surface.hasSelection()).toBe(false);
   });
 
+  it.each([
+    ["Linux x86_64", { ctrlKey: true }],
+    ["Linux x86_64", { ctrlKey: true, shiftKey: true }],
+    ["Win32", { ctrlKey: true }],
+    ["MacIntel", { metaKey: true }],
+    ["MacIntel", { metaKey: true, shiftKey: true }],
+  ] as const)("leaves Ctrl+Tab to the browser or OS on %s with %o", async (platform, modifiers) => {
+    vi.stubGlobal("navigator", { platform });
+    const harness = createHarness();
+    const surface = await harness.create({ beforeKey: () => true });
+    const event = key(surface, "Tab", "Tab", modifiers);
+    expect(event.defaultPrevented).toBe(false);
+    expect(harness.onData).not.toHaveBeenCalled();
+  });
+
   it("copies on Ctrl+Shift+C when a non-Latin layout reports another letter on KeyC", async () => {
     vi.stubGlobal("navigator", { platform: "Linux x86_64" });
     const harness = createHarness();

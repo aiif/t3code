@@ -179,26 +179,6 @@ function matchesCommandShortcut(
   return resolveShortcutCommand(event, keybindings, options) === command;
 }
 
-function isPlainCtrlChord(event: ShortcutEventLike): boolean {
-  return event.ctrlKey && !event.metaKey && !event.altKey && !event.shiftKey;
-}
-
-function shortcutIsPlainCtrl(shortcut: KeybindingShortcut, platform: string): boolean {
-  const useMetaForMod = isMacPlatform(platform);
-  const ctrlKey = shortcut.ctrlKey || (shortcut.modKey && !useMetaForMod);
-  const metaKey = shortcut.metaKey || (shortcut.modKey && useMetaForMod);
-  return ctrlKey && !metaKey && !shortcut.altKey && !shortcut.shiftKey;
-}
-
-function terminalOwnsShortcut(
-  event: ShortcutEventLike,
-  command: KeybindingCommand,
-  context: ShortcutMatchContext,
-): boolean {
-  // A focused terminal owns plain Ctrl+W for its programs, such as Neovim's window commands.
-  return context.terminalFocus && command === "terminal.close" && isPlainCtrlChord(event);
-}
-
 export function resolveShortcutCommand(
   event: ShortcutEventLike,
   keybindings: ResolvedKeybindingsConfig,
@@ -215,7 +195,6 @@ export function resolveShortcutCommand(
     if (!binding) continue;
     if (!matchesWhenClause(binding.whenAst, context)) continue;
     if (!matchesKeybindingShortcut(event, shortcutForContext(binding, context), platform)) continue;
-    if (terminalOwnsShortcut(event, binding.command, context)) continue;
     return binding.command;
   }
   return null;
@@ -286,16 +265,7 @@ export function shortcutLabelForCommand(
       ? ({ platform: options } satisfies ResolvedShortcutLabelOptions)
       : options;
   const platform = resolvePlatform(resolvedOptions);
-  const context = resolveContext(resolvedOptions);
-  const shortcut =
-    effectiveShortcutsForCommand(keybindings, command, resolvedOptions).find(
-      (candidate) =>
-        !(
-          command === "terminal.close" &&
-          context.terminalFocus &&
-          shortcutIsPlainCtrl(candidate, platform)
-        ),
-    ) ?? null;
+  const shortcut = findEffectiveShortcutForCommand(keybindings, command, resolvedOptions);
   return shortcut ? formatShortcutLabel(shortcut, platform) : null;
 }
 

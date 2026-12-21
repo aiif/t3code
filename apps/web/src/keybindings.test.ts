@@ -16,7 +16,6 @@ import {
   formatShortcutLabel,
   isRichTextBoldShortcut,
   isSidebarToggleShortcut,
-  isTerminalCloseShortcut,
   isTerminalNewShortcut,
   isTerminalSplitShortcut,
   resolveChatShortcutCommand,
@@ -345,44 +344,6 @@ describe("shortcutLabelForCommand", () => {
       "Ctrl+D",
     );
   });
-
-  it("does not label Ctrl+W as terminal close where the terminal owns it", () => {
-    const plainClose: TestBinding = {
-      shortcut: modShortcut("w"),
-      command: "terminal.close",
-      whenAst: whenIdentifier("terminalFocus"),
-    };
-    const plainCloseBindings = compile([plainClose]);
-    const bindings = compile([
-      plainClose,
-      {
-        shortcut: modShortcut("w", { shiftKey: true }),
-        command: "terminal.close",
-        whenAst: whenIdentifier("terminalFocus"),
-      },
-    ]);
-
-    assert.isNull(
-      shortcutLabelForCommand(plainCloseBindings, "terminal.close", {
-        platform: "Linux",
-        context: { terminalFocus: true },
-      }),
-    );
-    assert.strictEqual(
-      shortcutLabelForCommand(bindings, "terminal.close", {
-        platform: "Linux",
-        context: { terminalFocus: true },
-      }),
-      "Ctrl+Shift+W",
-    );
-    assert.strictEqual(
-      shortcutLabelForCommand(plainCloseBindings, "terminal.close", {
-        platform: "MacIntel",
-        context: { terminalFocus: true },
-      }),
-      "⌘W",
-    );
-  });
 });
 
 describe("thread navigation helpers", () => {
@@ -681,42 +642,6 @@ describe("resolveShortcutCommand", () => {
         context: { terminalFocus: false },
       }),
       "rightPanel.close",
-    );
-  });
-
-  it("leaves plain Ctrl+W to a focused terminal on Windows and Linux", () => {
-    const ctrlW = event({ key: "w", ctrlKey: true });
-    assert.isNull(
-      resolveShortcutCommand(ctrlW, DEFAULT_BINDINGS, {
-        platform: "Linux",
-        context: { terminalFocus: true },
-      }),
-    );
-    assert.isFalse(
-      isTerminalCloseShortcut(ctrlW, DEFAULT_BINDINGS, {
-        platform: "Linux",
-        context: { terminalFocus: true },
-      }),
-    );
-    assert.strictEqual(
-      resolveShortcutCommand(ctrlW, DEFAULT_BINDINGS, {
-        platform: "Linux",
-        context: { terminalFocus: false },
-      }),
-      "rightPanel.close",
-    );
-    const shiftedClose = compile([
-      {
-        shortcut: modShortcut("w", { shiftKey: true }),
-        command: "terminal.close",
-        whenAst: whenIdentifier("terminalFocus"),
-      },
-    ]);
-    assert.isTrue(
-      isTerminalCloseShortcut(event({ key: "w", ctrlKey: true, shiftKey: true }), shiftedClose, {
-        platform: "Linux",
-        context: { terminalFocus: true },
-      }),
     );
   });
 

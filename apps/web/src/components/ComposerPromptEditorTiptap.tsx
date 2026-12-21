@@ -1177,6 +1177,10 @@ function ComposerPromptEditorTiptapInner(
           },
         },
         handleKeyDown: (view, event) => {
+          // The browser or desktop switches tabs and windows with Ctrl+Tab (Cmd+Tab on macOS).
+          if (event.key === "Tab" && (event.ctrlKey || event.metaKey || event.altKey)) {
+            return false;
+          }
           // In a right-to-left line the start is on the right.
           const backArrow = caretLineDirection(view.state) === "rtl" ? "ArrowRight" : "ArrowLeft";
           const boundary = event.metaKey

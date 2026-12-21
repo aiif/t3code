@@ -1107,14 +1107,17 @@ export class GhosttyTerminalSurface {
   private readonly onKeyDown = (event: KeyboardEvent) => {
     // A consumed repeat still owes the original encoded press a release.
     if (!event.repeat) this.encodedKeyCodes.delete(event.code);
-    if (isTerminalAltGraphText(event) || !this.options.beforeKey(event)) return;
+    if (isTerminalAltGraphText(event)) return;
+    const mac = isMacPlatform(navigator.platform);
+    const primaryModifier = mac ? event.metaKey && !event.ctrlKey : event.ctrlKey && !event.metaKey;
+    // The browser or desktop switches tabs and windows with Ctrl+Tab (Cmd+Tab on macOS).
+    if (primaryModifier && (event.key === "Tab" || event.code === "Tab")) return;
+    if (!this.options.beforeKey(event)) return;
     // IME candidates belong to the textarea, even if the key also resembles
     // a local shortcut. Safari signals the initial composition with code 229.
     if (isTerminalCompositionKey(event, this.composing)) {
       return;
     }
-    const mac = isMacPlatform(navigator.platform);
-    const primaryModifier = mac ? event.metaKey && !event.ctrlKey : event.ctrlKey && !event.metaKey;
     const selectAllShortcut =
       resolveEventKeys(event).has("a") &&
       primaryModifier &&

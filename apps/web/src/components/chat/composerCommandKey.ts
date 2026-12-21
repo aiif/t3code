@@ -221,6 +221,8 @@ export function composerCommandKeyHandler(input: {
   };
 
   const onComposerCommandKey = (key: string, event: KeyboardEvent, isTaskItem = false) => {
+    const unmodifiedTab =
+      key === "Tab" && !event.altKey && !event.ctrlKey && !event.metaKey && !event.isComposing;
     const submissionIntent = composerSubmissionIntentForKey({
       event,
       keybindings,
@@ -231,7 +233,7 @@ export function composerCommandKeyHandler(input: {
       sendShortcut,
       prompt: promptRef.current,
     });
-    if (key === "Tab" && event.shiftKey && submissionIntent === null) {
+    if (unmodifiedTab && event.shiftKey && submissionIntent === null) {
       return applyListEdit(event, listOutdentForTab);
     }
     const { trigger } = resolveActiveComposerTrigger();
@@ -261,21 +263,17 @@ export function composerCommandKeyHandler(input: {
         nudgeComposerMenuHighlight("ArrowUp");
         return true;
       }
-      if ((key === "Enter" || key === "Tab") && selectedItem) {
+      if ((key === "Enter" || unmodifiedTab) && selectedItem) {
         onSelectComposerItem(selectedItem);
         return true;
       }
     }
     const acceptedSuggestion = promptSuggestionToAccept(promptSuggestion, promptRef.current);
     if (
-      key === "Tab" &&
+      unmodifiedTab &&
       acceptedSuggestion !== null &&
       !menuIsActive &&
       !event.shiftKey &&
-      !event.altKey &&
-      !event.metaKey &&
-      !event.ctrlKey &&
-      !event.isComposing &&
       event.keyCode !== 229
     ) {
       // The typing guard must see this draft, so an approval that lands next is not answered with it.
@@ -298,7 +296,7 @@ export function composerCommandKeyHandler(input: {
       return true;
     }
     if (key === "Enter" && isTaskItem) return false;
-    if (key === "Enter" || (key === "Tab" && !event.shiftKey)) {
+    if (key === "Enter" || (unmodifiedTab && !event.shiftKey)) {
       return applyListEdit(event, key === "Enter" ? listContinuationForEnter : listIndentForTab);
     }
     return false;

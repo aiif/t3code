@@ -54,53 +54,33 @@ function keyboardEvent(
 
 describe("terminal close shortcut guards", () => {
   it("keeps held close repeats from closing the browser after the last terminal unmounts", () => {
-    const firstPress = keyboardEvent({ metaKey: true, ctrlKey: false });
-    expect(preventTerminalCloseShortcut(firstPress, keybindings, "MacIntel")).toBe(true);
+    const firstPress = keyboardEvent();
+    expect(preventTerminalCloseShortcut(firstPress, keybindings, "Linux x86_64")).toBe(true);
 
     let browserCloseCount = 0;
     for (const repeat of [true, true, true]) {
-      const event = keyboardEvent({ metaKey: true, ctrlKey: false, repeat });
-      preventRepeatedTerminalCloseShortcut(event, keybindings, "MacIntel");
+      const event = keyboardEvent({ repeat });
+      preventRepeatedTerminalCloseShortcut(event, keybindings, "Linux x86_64");
       if (!event.defaultPrevented) browserCloseCount += 1;
     }
 
     expect(browserCloseCount).toBe(0);
-    expect(
-      preventRepeatedTerminalCloseShortcut(
-        keyboardEvent({ metaKey: true, ctrlKey: false }),
-        keybindings,
-        "MacIntel",
-      ),
-    ).toBe(false);
+    expect(preventRepeatedTerminalCloseShortcut(keyboardEvent(), keybindings, "Linux x86_64")).toBe(
+      false,
+    );
   });
 
   it("leaves a non-repeated window close and unrelated repeats alone", () => {
-    const deliberateWindowClose = keyboardEvent({
-      metaKey: true,
-      ctrlKey: false,
-      repeat: false,
-    });
-    const unrelatedRepeat = keyboardEvent({
-      metaKey: true,
-      ctrlKey: false,
-      key: "q",
-      code: "KeyQ",
-      repeat: true,
-    });
+    const deliberateWindowClose = keyboardEvent({ repeat: false });
+    const unrelatedRepeat = keyboardEvent({ key: "q", code: "KeyQ", repeat: true });
 
     expect(
-      preventRepeatedTerminalCloseShortcut(deliberateWindowClose, keybindings, "MacIntel"),
+      preventRepeatedTerminalCloseShortcut(deliberateWindowClose, keybindings, "Linux x86_64"),
     ).toBe(false);
     expect(deliberateWindowClose.defaultPrevented).toBe(false);
-    expect(preventRepeatedTerminalCloseShortcut(unrelatedRepeat, keybindings, "MacIntel")).toBe(
+    expect(preventRepeatedTerminalCloseShortcut(unrelatedRepeat, keybindings, "Linux x86_64")).toBe(
       false,
     );
     expect(unrelatedRepeat.defaultPrevented).toBe(false);
-  });
-
-  it("leaves plain Ctrl+W to a focused terminal on Windows and Linux", () => {
-    const ctrlW = keyboardEvent();
-    expect(preventTerminalCloseShortcut(ctrlW, keybindings, "Linux x86_64")).toBe(false);
-    expect(ctrlW.defaultPrevented).toBe(false);
   });
 });

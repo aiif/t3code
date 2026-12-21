@@ -59,6 +59,9 @@ Ctrl+Shift+V, Shift+Insert, or a middle click.
 To copy, select text and press Ctrl+C (Cmd+C on macOS), Ctrl+Shift+C, or
 Ctrl+Insert. With nothing selected, Ctrl+C still interrupts the running command.
 
+Ctrl+Tab (Cmd+Tab on macOS) is left to the browser or desktop for switching tabs
+or windows instead of being sent to the terminal.
+
 ## fish
 
 T3 Code starts fish with `no-query-term`, avoiding startup waits for terminal

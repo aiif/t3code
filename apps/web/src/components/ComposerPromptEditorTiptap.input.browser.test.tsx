@@ -1202,3 +1202,23 @@ it.each(["other field", "document body"])(
     );
   },
 );
+
+it("leaves Ctrl+Tab to the browser to switch tabs or windows", async () => {
+  const onCommandKeyDown = vi.fn(() => false);
+  await using screen = await mountEditor("- item", true, [], undefined, onCommandKeyDown);
+  const { editor } = screen;
+  await act(() => {
+    editor.commands.setContent("- item");
+    editor.commands.focus("end");
+  });
+  const event = new KeyboardEvent("keydown", {
+    key: "Tab",
+    code: "Tab",
+    ctrlKey: true,
+    bubbles: true,
+    cancelable: true,
+  });
+  editor.view.dom.dispatchEvent(event);
+  expect(event.defaultPrevented).toBe(false);
+  expect(onCommandKeyDown).not.toHaveBeenCalled();
+});
