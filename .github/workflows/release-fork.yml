@@ -257,12 +257,24 @@ jobs:
         run: |
           set -euo pipefail
           chmod +x gradlew
-          ./gradlew :app:assembleRelease \
-            -PreactNativeArchitectures=arm64-v8a \
-            -x lintVitalAnalyzeRelease \
-            -x lintVitalRelease \
-            --no-daemon \
-            --stacktrace
+          for attempt in 1 2 3; do
+            if ./gradlew :app:assembleRelease \
+              -PreactNativeArchitectures=arm64-v8a \
+              -x lintVitalAnalyzeRelease \
+              -x lintVitalRelease \
+              --no-daemon \
+              --stacktrace \
+              -Djava.net.preferIPv4Stack=true \
+              -Dorg.gradle.internal.http.connectionTimeout=60000 \
+              -Dorg.gradle.internal.http.socketTimeout=60000; then
+              exit 0
+            fi
+            if [ "$attempt" -eq 3 ]; then
+              exit 1
+            fi
+            echo "Gradle release build failed on attempt $attempt; retrying after plugin portal errors..."
+            sleep 15
+          done
 
       # A release keystore must stay stable across releases or Android refuses
       # to update an installed app. This fork is self-use: the Gradle release
