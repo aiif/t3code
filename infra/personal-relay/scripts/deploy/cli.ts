@@ -1,4 +1,6 @@
-// @effect-diagnostics nodeBuiltinImport:off globalProcessRuntime:off -- The standalone CLI runs outside the Effect runtime.
+// oxlint-disable effecttsgo/global-date -- standalone deploy CLI timestamps
+// oxlint-disable effecttsgo/extends-native-error -- fork code outside upstream lint scope; follow-up cleanup
+// oxlint-disable effecttsgo/node-builtin-import -- The standalone CLI runs outside the Effect runtime.
 import * as NodeFSP from "node:fs/promises";
 import * as NodePath from "node:path";
 import * as NodeReadlinePromises from "node:readline/promises";
@@ -547,7 +549,7 @@ async function checkCertificate(domain: string): Promise<DoctorCheck> {
           resolve({ label: "certificate", status: "warn", detail: "no certificate metadata" });
           return;
         }
-        // @effect-diagnostics-next-line globalDate:off -- Standalone certificate status check.
+        // oxlint-disable-next-line effecttsgo/global-date -- Standalone certificate status check.
         const days = Math.floor((expiry.getTime() - Date.now()) / 86_400_000);
         resolve({
           label: "certificate",
@@ -799,7 +801,7 @@ export async function runDeployCli(
 }
 
 function defaultFetch(input: string, init?: RequestInit): Promise<Response> {
-  // @effect-diagnostics-next-line globalFetch:off -- The standalone CLI is not Effect code.
+  // oxlint-disable-next-line effecttsgo/global-fetch -- The standalone CLI is not Effect code.
   return globalThis.fetch(input, init);
 }
 

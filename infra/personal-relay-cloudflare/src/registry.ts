@@ -1,3 +1,4 @@
+// oxlint-disable effecttsgo/global-console, effecttsgo/global-date -- fork code outside upstream lint scope; follow-up cleanup
 import { errorResponse, handleApiRequest, type RegistryRequestContext } from "./api.ts";
 import {
   resolveWorkerConfig,

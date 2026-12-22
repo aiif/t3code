@@ -1,7 +1,7 @@
 import type { RefObject } from "react";
 import { msg } from "gt-react";
 
-import { m } from "~/i18n/messages";
+import { mSource as m } from "gt-react";
 import { anchoredToastManager, toastManager } from "./toast";
 
 export const ANCHORED_COPY_TOAST_TIMEOUT_MS = 1600;

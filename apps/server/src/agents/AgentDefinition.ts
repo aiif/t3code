@@ -3,7 +3,7 @@ import * as Effect from "effect/Effect";
 import * as Result from "effect/Result";
 import * as Schema from "effect/Schema";
 import * as SchemaIssue from "effect/SchemaIssue";
-// @effect-diagnostics nodeBuiltinImport:off - definitions live in user-selected directories, not the server's Effect filesystem.
+// oxlint-disable effecttsgo/node-builtin-import -- fork code exception
 import * as NodeFSP from "node:fs/promises";
 import * as NodePath from "node:path";
 import { isMap, isScalar, isSeq, parseAllDocuments, type Document } from "yaml";

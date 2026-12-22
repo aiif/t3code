@@ -26,14 +26,14 @@ export function CodeBlockCopyButton(props: {
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={copied ? gt("Copied") : gt("Copy code")}
+      accessibilityLabel={copied ? gt`Copied` : gt`Copy code`}
       hitSlop={10}
       onPress={async () => {
         if (await tryCopyTextWithHaptic(props.code)) {
           setCopiedAtMs(Date.now());
           return;
         }
-        Dialog.alert(gt("Could not copy"), gt("Try again."));
+        Dialog.alert(gt`Could not copy`, gt`Try again.`);
       }}
     >
       <SymbolView

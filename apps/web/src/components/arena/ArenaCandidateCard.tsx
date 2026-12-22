@@ -1,6 +1,6 @@
 import type { ArenaCandidate, EnvironmentId, ThreadId } from "@t3tools/contracts";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/models";
-import { useGT } from "gt-react";
+import { part, plural, useGT } from "gt-react";
 import {
   ArrowUpRightIcon,
   CheckIcon,
@@ -56,21 +56,21 @@ export function ArenaCandidateCard({
   const statusLabel = (() => {
     switch (state) {
       case "not_started":
-        return gt("Not started");
+        return gt`Not started`;
       case "queued":
-        return gt("Queued");
+        return gt`Queued`;
       case "preparing":
-        return gt("Preparing workspace");
+        return gt`Preparing workspace`;
       case "running":
-        return gt("Running");
+        return gt`Running`;
       case "waiting":
-        return gt("Needs your reply");
+        return gt`Needs your reply`;
       case "completed":
-        return gt("Completed");
+        return gt`Completed`;
       case "failed":
-        return gt("Failed");
+        return gt`Failed`;
       case "stopped":
-        return gt("Stopped");
+        return gt`Stopped`;
     }
   })();
 
@@ -81,10 +81,7 @@ export function ArenaCandidateCard({
         waiting && "border-warning/60",
         isWinner && "border-primary/70 ring-1 ring-primary/30",
       )}
-      aria-label={gt("Arena candidate {ordinal}: {label}", {
-        ordinal: candidateOrdinal(index),
-        label: candidate.label,
-      })}
+      aria-label={gt`Arena candidate ${candidateOrdinal(index)}: ${candidate.label}`}
     >
       <div className="flex min-w-0 items-start gap-2">
         <div className="flex size-7 shrink-0 items-center justify-center rounded-md bg-muted font-mono text-xs font-semibold">
@@ -94,7 +91,7 @@ export function ArenaCandidateCard({
           <div className="flex min-w-0 items-center gap-1.5">
             <span className="truncate text-sm font-medium">{candidate.label}</span>
             {isWinner ? (
-              <TrophyIcon className="size-3.5 shrink-0 text-primary" aria-label={gt("Kept")} />
+              <TrophyIcon className="size-3.5 shrink-0 text-primary" aria-label={gt`Kept`} />
             ) : null}
           </div>
           <div className="mt-1 flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
@@ -113,7 +110,7 @@ export function ArenaCandidateCard({
                 {formatArenaDuration(duration)}
               </span>
             ) : null}
-            {isArchived ? <Badge variant="outline">{gt("Archived")}</Badge> : null}
+            {isArchived ? <Badge variant="outline">{gt`Archived`}</Badge> : null}
           </div>
         </div>
       </div>
@@ -123,7 +120,7 @@ export function ArenaCandidateCard({
           {summary !== null ? (
             <span className="flex items-center gap-2">
               <span>
-                {gt("{count, plural, one {# file} other {# files}}", { count: summary.fileCount })}
+                {gt`${plural({ count: summary.fileCount }, { one: part`${{ count: summary.fileCount }} file`, other: part`${{ count: summary.fileCount }} files` })}`}
               </span>
               <DiffStatLabel
                 additions={summary.additions}
@@ -132,9 +129,9 @@ export function ArenaCandidateCard({
               />
             </span>
           ) : latest === null ? (
-            <span>{gt("No changes yet")}</span>
+            <span>{gt`No changes yet`}</span>
           ) : (
-            <span>{gt("Loading changes…")}</span>
+            <span>{gt`Loading changes…`}</span>
           )}
         </div>
       ) : null}
@@ -142,12 +139,12 @@ export function ArenaCandidateCard({
       <div className="mt-3 flex items-center gap-1.5">
         <Button size="sm" variant="outline" onClick={onOpen}>
           <ArrowUpRightIcon />
-          {gt("Open")}
+          {gt`Open`}
         </Button>
         {canKeep || isWinner ? (
           <Button size="sm" variant={isWinner ? "secondary" : "default"} onClick={onKeep}>
             {isWinner ? <CheckIcon /> : <TrophyIcon />}
-            {isWinner ? gt("Kept") : gt("Keep this")}
+            {isWinner ? gt`Kept` : gt`Keep this`}
           </Button>
         ) : null}
       </div>

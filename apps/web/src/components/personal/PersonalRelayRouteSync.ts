@@ -12,7 +12,7 @@ import { msg } from "gt-react";
 
 import { environmentCatalog } from "../../connection/catalog";
 import { connectPairing } from "../../connection/onboarding";
-import { m } from "../../i18n/messages";
+import { mSource as m } from "gt-react";
 import { appAtomRegistry } from "../../rpc/atomRegistry";
 import { environmentSummaries } from "../../state/presentation";
 import { personalGuestRoutes } from "../../state/personal";

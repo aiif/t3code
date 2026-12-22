@@ -4,22 +4,6 @@ import { type ArenaCandidate, ArenaId, type ArenaSummary, EnvironmentId } from "
 
 import { candidateState } from "../arena/arena.logic";
 
-export function parseArenaRoutePathname(pathname: string): {
-  readonly environmentId: EnvironmentId;
-  readonly arenaId: ArenaId;
-} | null {
-  const match = /^\/arena\/([^/]+)\/([^/]+)$/.exec(pathname);
-  if (!match) return null;
-  try {
-    return {
-      environmentId: EnvironmentId.make(decodeURIComponent(match[1]!)),
-      arenaId: ArenaId.make(decodeURIComponent(match[2]!)),
-    };
-  } catch {
-    return null;
-  }
-}
-
 export interface SidebarArenaCandidateItem {
   readonly candidate: ArenaCandidate;
   readonly index: number;
@@ -42,7 +26,7 @@ export interface SidebarArenaGroupingResult {
   readonly arenaKeyByCandidateThreadKey: ReadonlyMap<string, string>;
 }
 
-export function sidebarArenaKey(environmentId: EnvironmentId, arenaId: ArenaId): string {
+function sidebarArenaKey(environmentId: EnvironmentId, arenaId: ArenaId): string {
   return `arena:${environmentId}:${arenaId}`;
 }
 

@@ -1,5 +1,5 @@
 import type { ArenaCandidate } from "@t3tools/contracts";
-import { useGT } from "gt-react";
+import { part, plural, useGT } from "gt-react";
 import { useState } from "react";
 
 import { useRenderedAppearance } from "~/hooks/useTheme";
@@ -45,13 +45,13 @@ export function ArenaCompareView({ candidates, union, loading }: ArenaCompareVie
     <div className="flex min-h-0 flex-1 flex-col gap-3">
       <div className="flex flex-wrap items-center gap-2">
         <CandidateSelect
-          label={gt("Left")}
+          label={gt`Left`}
           candidates={candidates}
           value={leftIndex}
           onChange={setLeftIndex}
         />
         <CandidateSelect
-          label={gt("Right")}
+          label={gt`Right`}
           candidates={candidates}
           value={rightIndex}
           onChange={setRightIndex}
@@ -60,37 +60,35 @@ export function ArenaCompareView({ candidates, union, loading }: ArenaCompareVie
           <Switch
             checked={onlyDifferences}
             onCheckedChange={setOnlyDifferences}
-            aria-label={gt("Only show files that differ")}
+            aria-label={gt`Only show files that differ`}
           />
-          {gt("Only differences")}
+          {gt`Only differences`}
         </label>
       </div>
 
       {union.truncated ? (
         <p className="text-xs text-warning">
-          {gt("Some patches are large and were shortened. Stats may be incomplete.")}
+          {gt`Some patches are large and were shortened. Stats may be incomplete.`}
         </p>
       ) : null}
       {union.unreadable ? (
         <p className="text-xs text-warning">
-          {gt("Some changes could not be parsed. Open their threads to review them.")}
+          {gt`Some changes could not be parsed. Open their threads to review them.`}
         </p>
       ) : null}
 
       {files.length === 0 ? (
         <div className="flex flex-1 items-center justify-center rounded-lg border border-dashed p-6 text-sm text-muted-foreground">
           {loading
-            ? gt("Loading changes…")
-            : gt(
-                "No code changes to compare yet. A candidate's first turn is captured when it finishes.",
-              )}
+            ? gt`Loading changes…`
+            : gt`No code changes to compare yet. A candidate's first turn is captured when it finishes.`}
         </div>
       ) : (
         <div className="grid min-h-0 flex-1 gap-3 lg:grid-cols-[16rem_minmax(0,1fr)]">
           <div className="min-h-0 overflow-auto rounded-lg border">
             <div className="sticky top-0 z-10 flex items-center justify-between gap-2 border-b bg-muted/70 px-2 py-1.5 text-xs text-muted-foreground backdrop-blur">
               <span>
-                {gt("{count, plural, one {# file} other {# files}}", { count: files.length })}
+                {gt`${plural({ count: files.length }, { one: part`${{ count: files.length }} file`, other: part`${{ count: files.length }} files` })}`}
               </span>
               <span className="flex gap-1">
                 {candidates.map((candidate, index) => (
@@ -118,9 +116,7 @@ export function ArenaCompareView({ candidates, union, loading }: ArenaCompareVie
                         {candidates.map((candidate, index) => (
                           <span
                             key={candidate.threadId}
-                            aria-label={gt("{ordinal} changed this file", {
-                              ordinal: candidateOrdinal(index),
-                            })}
+                            aria-label={gt`${candidateOrdinal(index)} changed this file`}
                             className={cn(
                               "size-1.5 rounded-full",
                               entry.byThread.has(candidate.threadId) ? "bg-primary" : "bg-border",
@@ -139,22 +135,20 @@ export function ArenaCompareView({ candidates, union, loading }: ArenaCompareVie
             <ArenaDiffPane
               candidate={left}
               entry={selected}
-              side={gt("Left")}
-              emptyLabel={gt("This candidate did not change this file.")}
+              side={gt`Left`}
+              emptyLabel={gt`This candidate did not change this file.`}
             />
             <ArenaDiffPane
               candidate={right}
               entry={selected}
-              side={gt("Right")}
-              emptyLabel={gt("This candidate did not change this file.")}
+              side={gt`Right`}
+              emptyLabel={gt`This candidate did not change this file.`}
             />
           </div>
         </div>
       )}
       <p className="text-xs text-muted-foreground">
-        {gt(
-          "Click a file to compare the same path on both sides. Dots mark every candidate that changed it.",
-        )}
+        {gt`Click a file to compare the same path on both sides. Dots mark every candidate that changed it.`}
       </p>
     </div>
   );

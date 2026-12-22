@@ -1,5 +1,4 @@
 #!/usr/bin/env node
-// @effect-diagnostics nodeBuiltinImport:off globalProcessRuntime:off no-global-process-runtime:off globalConsole:off -- Standalone release helper outside the Effect runtime.
 import * as NodeChildProcess from "node:child_process";
 
 const USAGE = `Cut a fork release from the current commit.

@@ -1,3 +1,4 @@
+// oxlint-disable effecttsgo/global-console -- fork code outside upstream lint scope; follow-up cleanup
 /**
  * Structured operation log. Never pass request bodies, authorization headers,
  * host keys, host tokens, tunnel tokens, or the Cloudflare API token here.

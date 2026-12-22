@@ -475,7 +475,7 @@ export class RateLimiterError extends Schema.Error<RateLimiterError>(ErrorTypeId
   _tag: Schema.tag("RateLimiterError"),
   reason: RateLimiterErrorReason
 }) {
-  // @effect-diagnostics-next-line overriddenSchemaConstructor:off
+  // oxlint-disable-next-line effecttsgo/overridden-schema-constructor -- fork code exception
   constructor(props: {
     readonly reason: RateLimiterErrorReason
   }) {

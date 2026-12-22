@@ -90,7 +90,7 @@ export const installDesktopTray = Effect.fn("desktop.tray.install")(function* (
   input: InstallTrayInput,
 ) {
   if (!input.isPersonalOnly) return;
-  // @effect-diagnostics-next-line processEnvInEffect:off -- opt-out flag for headless Linux tray launches
+  // oxlint-disable-next-line effecttsgo/process-env-in-effect -- opt-out flag for headless Linux tray launches
   if (input.platform === "linux" && process.env.T3CODE_NO_TRAY === "1") return;
   const Electron = yield* Effect.promise(() => import("electron"));
   const icon = Option.getOrUndefined(input.iconPaths[input.platform === "win32" ? "ico" : "png"]);

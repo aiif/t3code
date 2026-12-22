@@ -56,11 +56,7 @@ function delegationLabel(agent: AgentSummary, resolve: MessageResolver): string 
         ? resolve(msg("no agents"))
         : agent.allowedAgents.join(", ");
   return resolve(
-    msg("Delegates to {targets} · depth {depth} · {parallel} at once", {
-      targets,
-      depth: agent.maxDepth,
-      parallel: agent.maxParallel,
-    }),
+    msg`Delegates to ${targets} · depth ${agent.maxDepth} · ${agent.maxParallel} at once`,
   );
 }
 
@@ -84,7 +80,7 @@ function AgentCard({ agent }: { readonly agent: AgentSummary }) {
         <CopyLabelButton
           value={agent.id}
           label={agent.id}
-          ariaLabel={resolve(msg("Copy agent id {agentId}", { agentId: agent.id }))}
+          ariaLabel={resolve(msg`Copy agent id ${agent.id}`)}
           size="xs"
           variant="ghost"
           iconClassName="size-3.5"
@@ -136,13 +132,13 @@ export function AgentsSettingsPanel() {
     <SettingsPageContainer>
       <SettingsSection
         id="agents"
-        title={gt("Agents")}
+        title={gt`Agents`}
         titleAction={
           <Button
             size="xs"
             variant="ghost"
             onClick={agents.refresh}
-            aria-label={gt("Refresh agent definitions")}
+            aria-label={gt`Refresh agent definitions`}
           >
             <RefreshCwIcon className={cn("size-3.5", agents.isPending && "animate-spin")} />
             <T>Refresh</T>
@@ -160,7 +156,7 @@ export function AgentsSettingsPanel() {
           </p>
           {agents.error === null ? null : (
             <p className="text-sm text-destructive">
-              {gt("Could not read agent definitions: {error}", { error: agents.error })}
+              {gt`Could not read agent definitions: ${agents.error}`}
             </p>
           )}
           {agents.isPending && agents.data === null ? (
@@ -193,7 +189,7 @@ export function AgentsSettingsPanel() {
           )}
         </div>
       </SettingsSection>
-      <SettingsSection id="agent-scopes" title={gt("Where definitions live")}>
+      <SettingsSection id="agent-scopes" title={gt`Where definitions live`}>
         <div className="flex flex-col gap-2 p-3 text-sm text-muted-foreground">
           <div className="flex items-start gap-2">
             <FolderTreeIcon className="mt-0.5 size-4 shrink-0" />

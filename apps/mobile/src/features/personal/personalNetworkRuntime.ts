@@ -12,7 +12,7 @@ import { AppState } from "react-native";
 
 import { environmentCatalog } from "../../connection/catalog";
 import { connectPairingUrl } from "../../connection/onboarding";
-import { m } from "../../i18n/messages";
+import { mSource as m } from "gt-react-native";
 import { appAtomRegistry } from "../../state/atom-registry";
 import { connectedEnvironmentIdsAtom } from "../../state/presentation";
 import { personalGuestRoutes } from "../../state/personal";

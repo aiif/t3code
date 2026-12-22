@@ -1,8 +1,8 @@
+import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 import { T, Var, useGT } from "gt-react";
 import { TRIAGE_CLI_COMMAND } from "~/hooks/useStartTriage";
 
 import { CopyInlineButton } from "../ui/copy-button";
-import { Tooltip, TooltipPopup, TooltipTrigger } from "../ui/tooltip";
 
 /**
  * The empty-draft hero for a triage session, in place of "What should we work on?".
@@ -19,31 +19,30 @@ export function TriageDraftHero(props: {
         <T>What went wrong?</T>
       </h1>
       <p className="mt-2 flex h-6 w-full items-center justify-center gap-1.5 text-sm">
-        <Tooltip>
-          <TooltipTrigger
-            render={<span tabIndex={0} className="min-w-0 truncate font-medium text-foreground" />}
-          >
-            {props.machineLabel ?? <T>This machine</T>}
-            {props.serverVersion === null ? null : (
-              <span className="ml-1.5 font-normal text-muted-foreground">
-                v{props.serverVersion}
-              </span>
-            )}
-          </TooltipTrigger>
-          <TooltipPopup side="bottom">
-            <T>
-              The agent reads T3 Code's logs and source here, and asks before it applies a fix or
-              posts anything.
-            </T>
-          </TooltipPopup>
-        </Tooltip>
+        <SharedTooltipTrigger
+          render={<span tabIndex={0} className="min-w-0 truncate font-medium text-foreground" />}
+          label={
+            <>
+              <T>
+                The agent reads T3 Code's logs and source here, and asks before it applies a fix or
+                posts anything.
+              </T>
+            </>
+          }
+          side="bottom"
+        >
+          {props.machineLabel ?? <T>This machine</T>}
+          {props.serverVersion === null ? null : (
+            <span className="ml-1.5 font-normal text-muted-foreground">v{props.serverVersion}</span>
+          )}
+        </SharedTooltipTrigger>
         <span aria-hidden className="text-muted-foreground">
           ·
         </span>
         <CopyInlineButton
           value={TRIAGE_CLI_COMMAND}
-          label={gt("Copy command")}
-          tooltipLabel={gt("Copy command")}
+          label={gt`Copy command`}
+          tooltipLabel={gt`Copy command`}
           showTooltip
           tone="muted"
           className="pointer-events-auto"

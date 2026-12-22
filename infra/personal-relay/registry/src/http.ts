@@ -1,3 +1,4 @@
+// oxlint-disable effecttsgo/extends-native-error, effecttsgo/global-date, effecttsgo/node-builtin-import -- fork code outside upstream lint scope; follow-up cleanup
 import * as NodeHttp from "node:http";
 
 import { RegistryRequestError, type RegistryService } from "./registry.ts";

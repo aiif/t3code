@@ -1,3 +1,4 @@
+// oxlint-disable effecttsgo/extends-native-error -- fork code outside upstream lint scope; follow-up cleanup
 export type TunnelMode = "auto" | "named" | "quick";
 export type ResolvedTunnelMode = "named" | "quick";
 

@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off - the shared fixture writes real temp files.
+// oxlint-disable effecttsgo/node-builtin-import -- fork code exception
 import * as NodePath from "node:path";
 
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";

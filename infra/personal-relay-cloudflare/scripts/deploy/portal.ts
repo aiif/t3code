@@ -1,4 +1,3 @@
-// @effect-diagnostics nodeBuiltinImport:off -- The deploy CLI runs outside the Effect runtime.
 import type { CommandOutput, CommandSpec } from "./process.ts";
 import { runCommand } from "./process.ts";
 

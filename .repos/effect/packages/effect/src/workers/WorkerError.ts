@@ -136,7 +136,7 @@ export class WorkerError extends Schema.Error<WorkerError>(TypeId)({
   _tag: Schema.tag("WorkerError"),
   reason: WorkerErrorReason
 }) {
-  // @effect-diagnostics-next-line overriddenSchemaConstructor:off
+  // oxlint-disable-next-line effecttsgo/overridden-schema-constructor -- fork code exception
   constructor(props: {
     readonly reason: WorkerErrorReason
   }) {

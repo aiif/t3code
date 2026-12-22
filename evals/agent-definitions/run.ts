@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// @effect-diagnostics nodeBuiltinImport:off
+// oxlint-disable effecttsgo/node-builtin-import -- fork code exception
 /**
  * Runs one fake T3 thread per agent-definition case and grades the transcript structurally.
  * Persona prompts come from the built-in definitions; the model, model calls, and simulated

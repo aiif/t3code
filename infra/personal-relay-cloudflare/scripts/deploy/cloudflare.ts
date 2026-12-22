@@ -1,3 +1,4 @@
+// oxlint-disable effecttsgo/extends-native-error -- fork code outside upstream lint scope; follow-up cleanup
 export type DeployFetch = (input: string, init?: RequestInit) => Promise<Response>;
 
 export interface CloudflareZone {

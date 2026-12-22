@@ -1,4 +1,4 @@
-// @effect-diagnostics globalFetchInEffect:off globalJsonInEffect:off globalDateInEffect:off anyUnknownInErrorContext:off -- The CLI joins a relay before the server runtime exists and writes its bootstrap state directly.
+// oxlint-disable effecttsgo/global-fetch-in-effect, effecttsgo/global-json-in-effect, effecttsgo/global-date-in-effect -- The CLI joins a relay before the server runtime exists and writes its bootstrap state directly.
 import * as Console from "effect/Console";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";

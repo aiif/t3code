@@ -15,7 +15,7 @@ export function composerContextGaugeValue(usage: GaugeSnapshot): string | null {
   if (usage.usedPercentage !== null) {
     return `${Math.round(Math.max(0, Math.min(100, usage.usedPercentage)))}%`;
   }
-  if (usage.usedTokens > 0) return formatContextWindowTokens(usage.usedTokens);
+  if (usage.usedTokens > 0) return formatContextWindowTokens(usage.usedTokens, undefined);
   return null;
 }
 

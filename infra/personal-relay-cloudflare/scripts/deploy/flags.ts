@@ -1,3 +1,4 @@
+// oxlint-disable effecttsgo/extends-native-error -- fork code outside upstream lint scope; follow-up cleanup
 import type { DeployOptions } from "./types.ts";
 
 export interface DeployFlags extends DeployOptions {

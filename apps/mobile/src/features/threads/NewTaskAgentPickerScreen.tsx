@@ -62,7 +62,7 @@ export function NewTaskAgentPickerRouteScreen() {
 
   return (
     <View className="flex-1 bg-sheet" collapsable={false}>
-      <AppBar title={gt("Agent")} hideBottomBorder onBack={() => navigation.goBack()} />
+      <AppBar title={gt`Agent`} hideBottomBorder onBack={() => navigation.goBack()} />
       <ScreenContent>
         <ScrollView
           alwaysBounceVertical={false}
@@ -90,8 +90,8 @@ export function NewTaskAgentPickerRouteScreen() {
                   isFirst
                   isLast
                   selected={flow.selectedAgentId === null}
-                  title={gt("Default")}
-                  subtitle={gt("A normal thread. The provider's coding agent handles the task.")}
+                  title={gt`Default`}
+                  subtitle={gt`A normal thread. The provider's coding agent handles the task.`}
                   onPress={() => choose(null)}
                 />
               </View>

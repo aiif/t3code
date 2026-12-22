@@ -73,6 +73,6 @@ export const fromReadableStream = <A, E>(
       }
       return Effect.succeed(result.value)
     }
-    // @effect-diagnostics-next-line returnEffectInGen:off
+    // oxlint-disable-next-line effecttsgo/return-effect-in-gen -- fork code exception
     return Effect.suspend(readMany)
   })))

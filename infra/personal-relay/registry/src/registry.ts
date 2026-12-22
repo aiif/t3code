@@ -1,3 +1,4 @@
+// oxlint-disable effecttsgo/extends-native-error, effecttsgo/global-date -- fork code outside upstream lint scope; follow-up cleanup
 import {
   decryptHostKey,
   hashHostKey,

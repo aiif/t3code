@@ -4,7 +4,7 @@ import { BrainCircuitIcon, ChevronDownIcon, CheckIcon } from "lucide-react";
 import { msg, T, useGT } from "gt-react";
 import { useRef } from "react";
 
-import { m } from "~/i18n/messages";
+import { mSource as m } from "gt-react";
 import { useAgentList } from "../../state/agents";
 import { Menu, MenuPopup, MenuTrigger } from "../ui/menu";
 import { Spinner } from "../ui/spinner";
@@ -95,11 +95,7 @@ export function ComposerAgentPicker(props: {
             size={props.size}
             disabled={props.disabled}
             data-composer-shortcut="composer.agent"
-            aria-label={
-              selected === null
-                ? gt("Agent: Default")
-                : gt("Agent: {name}", { name: selected.name })
-            }
+            aria-label={selected === null ? gt`Agent: Default` : gt`Agent: ${selected.name}`}
           />
         }
       >
@@ -129,7 +125,7 @@ export function ComposerAgentPicker(props: {
           </div>
         ) : (
           <MenuPrimitive.RadioGroup
-            aria-label={gt("Agent")}
+            aria-label={gt`Agent`}
             value={props.selectedAgentId ?? ""}
             onValueChange={(value: string) => {
               props.onSelect(agents.find((agent) => agent.id === value) ?? null);

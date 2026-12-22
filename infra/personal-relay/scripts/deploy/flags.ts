@@ -1,3 +1,4 @@
+// oxlint-disable effecttsgo/extends-native-error -- fork code outside upstream lint scope; follow-up cleanup
 import * as NodeNet from "node:net";
 
 export type CommandName =

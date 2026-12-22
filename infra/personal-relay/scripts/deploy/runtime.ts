@@ -1,9 +1,9 @@
-// @effect-diagnostics nodeBuiltinImport:off -- The standalone CLI runs outside the Effect runtime.
+// oxlint-disable effecttsgo/node-builtin-import -- The standalone CLI runs outside the Effect runtime.
 import * as NodeChildProcess from "node:child_process";
 import * as NodeTimersPromises from "node:timers/promises";
 
 export function defaultNow(): string {
-  // @effect-diagnostics-next-line globalDate:off -- The standalone CLI timestamps files outside Effect.
+  // oxlint-disable-next-line effecttsgo/global-date -- The standalone CLI timestamps files outside Effect.
   return new Date().toISOString();
 }
 

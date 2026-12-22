@@ -9,7 +9,7 @@ import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Schema from "effect/Schema";
-// @effect-diagnostics nodeBuiltinImport:off - user definitions live outside the Effect filesystem's service graph.
+// oxlint-disable effecttsgo/node-builtin-import -- fork code exception
 import * as NodeFSP from "node:fs/promises";
 import * as NodeOS from "node:os";
 import * as NodePath from "node:path";

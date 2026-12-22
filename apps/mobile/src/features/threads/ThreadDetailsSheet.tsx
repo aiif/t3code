@@ -187,12 +187,12 @@ export function ThreadDetailsSheet(props: {
       <View className="items-end">
         {outputRate !== null ? (
           <Text className="text-xs text-foreground-muted tabular-nums">
-            {gt("Output {rate}", { rate: formatTokensPerSecond(outputRate) })}
+            {gt`Output ${formatTokensPerSecond(outputRate)}`}
           </Text>
         ) : null}
         {averageRate !== null ? (
           <Text className="text-2xs text-foreground-muted/75 tabular-nums">
-            {gt("avg {rate}", { rate: formatTokensPerSecond(averageRate) })}
+            {gt`avg ${formatTokensPerSecond(averageRate)}`}
           </Text>
         ) : null}
       </View>
@@ -202,26 +202,26 @@ export function ThreadDetailsSheet(props: {
       <View className="flex-1 bg-sheet">
         <SheetHeader
           presentation="inline"
-          title={gt("Thread details")}
+          title={gt`Thread details`}
           trailing={rateReadout}
           onClose={props.onClose}
-          accessibilityLabel={gt("Close thread details")}
+          accessibilityLabel={gt`Close thread details`}
         />
         <ScrollView
           className="flex-1"
           contentContainerStyle={{ paddingBottom: insets.bottom + 16 }}
           showsVerticalScrollIndicator={false}
         >
-          <SectionTitle>{gt("Context window")}</SectionTitle>
+          <SectionTitle>{gt`Context window`}</SectionTitle>
           <View className="mx-4 gap-1 rounded-2xl bg-grouped-card px-4 py-3">
             {contextWindow === null ? (
               <Text className="text-sm text-foreground-muted">
-                {gt("This provider has not reported context usage yet.")}
+                {gt`This provider has not reported context usage yet.`}
               </Text>
             ) : (
               <>
                 <View className="flex-row items-baseline justify-between gap-3">
-                  <Text className="text-sm font-t3-medium text-foreground">{gt("Context")}</Text>
+                  <Text className="text-sm font-t3-medium text-foreground">{gt`Context`}</Text>
                   <Text className="text-sm text-foreground-muted tabular-nums">
                     {fill !== null
                       ? `${fill}% · ${formatTokens(contextWindow.usedTokens)}${
@@ -229,9 +229,7 @@ export function ThreadDetailsSheet(props: {
                             ? ` / ${formatTokens(contextWindow.maxTokens)}`
                             : ""
                         }`
-                      : gt("{tokens} tokens", {
-                          tokens: formatTokens(contextWindow.usedTokens),
-                        })}
+                      : gt`${formatTokens(contextWindow.usedTokens)} tokens`}
                   </Text>
                 </View>
                 {fill !== null ? (
@@ -246,11 +244,11 @@ export function ThreadDetailsSheet(props: {
             )}
           </View>
 
-          <SectionTitle>{gt("Usage limits")}</SectionTitle>
+          <SectionTitle>{gt`Usage limits`}</SectionTitle>
           <View className="mx-4 overflow-hidden rounded-2xl bg-grouped-card">
             {limits === null ? (
               <Text className="px-4 py-3 text-sm text-foreground-muted">
-                {gt("No usage limits reported for this provider.")}
+                {gt`No usage limits reported for this provider.`}
               </Text>
             ) : (
               limits.windows.map((limitWindow, index) => (
@@ -266,7 +264,7 @@ export function ThreadDetailsSheet(props: {
                     {limitWindow.label}
                   </Text>
                   <Text className="text-sm text-foreground-muted tabular-nums">
-                    {gt("{percent}% left", { percent: remainingPercent(limitWindow) })}
+                    {gt`${remainingPercent(limitWindow)}% left`}
                   </Text>
                 </View>
               ))
@@ -275,7 +273,7 @@ export function ThreadDetailsSheet(props: {
 
           {gitRows !== undefined && gitRows.length > 0 ? (
             <>
-              <SectionTitle>{gt("Git")}</SectionTitle>
+              <SectionTitle>{gt`Git`}</SectionTitle>
               <View className="mx-4 overflow-hidden rounded-2xl bg-grouped-card">
                 {gitRows.map((item, index) => (
                   <ActionRow
@@ -294,12 +292,12 @@ export function ThreadDetailsSheet(props: {
 
           {props.gitControls.canOpenFiles ? (
             <>
-              <SectionTitle>{gt("Files")}</SectionTitle>
+              <SectionTitle>{gt`Files`}</SectionTitle>
               <View className="mx-4 overflow-hidden rounded-2xl bg-grouped-card">
                 <ActionRow
                   icon="folder"
-                  title={gt("Open files inspector")}
-                  subtitle={gt("Browse this thread's workspace")}
+                  title={gt`Open files inspector`}
+                  subtitle={gt`Browse this thread's workspace`}
                   isLast
                   onPress={props.onOpenFilesInspector}
                 />
@@ -372,10 +370,10 @@ export function ThreadContextGauge(props: {
       accessibilityRole="button"
       accessibilityLabel={
         fill !== null
-          ? gt("Context: {percent}% used", { percent: fill })
-          : gt("Context: {tokens} used", { tokens: formatTokens(contextWindow.usedTokens) })
+          ? gt`Context: ${fill}% used`
+          : gt`Context: ${formatTokens(contextWindow.usedTokens)} used`
       }
-      accessibilityHint={props.onOpenDetails ? gt("Opens thread details") : undefined}
+      accessibilityHint={props.onOpenDetails ? gt`Opens thread details` : undefined}
       disabled={!props.onOpenDetails}
       hitSlop={8}
       onPress={props.onOpenDetails}

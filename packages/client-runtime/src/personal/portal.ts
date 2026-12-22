@@ -1,4 +1,4 @@
-// @effect-diagnostics globalDate:off globalTimers:off -- Client timestamps and request timeouts run outside an Effect runtime.
+// oxlint-disable effecttsgo/global-date, effecttsgo/global-timers -- Client timestamps and request timeouts run outside an Effect runtime.
 import {
   PersonalAdminHostDetail,
   PersonalAdminHosts,

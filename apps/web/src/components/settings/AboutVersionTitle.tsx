@@ -14,8 +14,8 @@ export function AboutVersionTitle() {
       <code className="text-2xs font-medium">
         <CopyInlineButton
           value={APP_VERSION}
-          label={gt("Copy version {version}", { version: APP_VERSION })}
-          tooltipLabel={gt("Copy version {version}", { version: APP_VERSION })}
+          label={gt`Copy version ${{ version: APP_VERSION }}`}
+          tooltipLabel={gt`Copy version ${{ version: APP_VERSION }}`}
           showTooltip
           tone="muted"
         >

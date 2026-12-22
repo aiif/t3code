@@ -1,3 +1,4 @@
+// oxlint-disable effecttsgo/global-date, effecttsgo/node-builtin-import -- fork code outside upstream lint scope; follow-up cleanup
 import * as NodeFSP from "node:fs/promises";
 import * as NodePath from "node:path";
 

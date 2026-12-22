@@ -1,5 +1,5 @@
 import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
-import { m } from "~/i18n/messages";
+
 import { useAtomValue } from "@effect/atom-react";
 import {
   isAtomCommandInterrupted,
@@ -11,11 +11,12 @@ import {
   type EnvironmentId,
 } from "@t3tools/contracts";
 import * as Schema from "effect/Schema";
-import { msg, T, useGT, Var } from "gt-react";
+import { useMessages, msg, T, useGT, Var } from "gt-react";
 import { type ReactNode, useState } from "react";
 
 import { CopyLabelButton } from "../ui/copy-button";
 import { useLocalStorage } from "../../hooks/useLocalStorage";
+import { formatFixed } from "../../lib/formatBytes";
 import { environmentAtomList, environmentIdsKey } from "../../state/environmentAtomList";
 import { serverEnvironment } from "../../state/server";
 import { useAtomCommand } from "../../state/use-atom-command";
@@ -38,7 +39,7 @@ const reclaimPermissionsAtom = environmentAtomList(
   serverEnvironment.reclaimDatabaseSpace.permissionAtom,
 );
 
-const formatGiB = (bytes: number) => `${(bytes / 1024 ** 3).toFixed(1)} GiB`;
+const formatGiB = (bytes: number) => `${formatFixed(bytes / 1024 ** 3, 1)} GiB`;
 
 /** Offers to reclaim the space on every machine whose database still holds at least 1 GiB of freed pages. */
 export function DatabaseStorageNotice({
@@ -71,15 +72,13 @@ export function DatabaseStorageNotice({
     }));
   if (visible.length === 0) return null;
   return (
-    <SettingsSection id="storage-database" title={gt("Database")}>
+    <SettingsSection id="storage-database" title={gt`Database`}>
       <SettingsRow
-        title={gt("Reclaim freed database space")}
+        title={gt`Reclaim freed database space`}
         description={
           visible.every((recommendation) => recommendation.reclaimable)
-            ? gt("These databases still hold space freed by history cleanup.")
-            : gt(
-                "These databases still hold space freed by history cleanup. Run the command on each machine to reclaim it. It restarts the background service. Quit the desktop app first if it hosts the environment.",
-              )
+            ? gt`These databases still hold space freed by history cleanup.`
+            : gt`These databases still hold space freed by history cleanup. Run the command on each machine to reclaim it. It restarts the background service. Quit the desktop app first if it hosts the environment.`
         }
       />
       {visible.map(({ environmentId, status, label, reclaimable }) => {
@@ -103,16 +102,13 @@ export function DatabaseStorageNotice({
         ) : (
           <SettingsRow
             key={environmentId}
-            title={gt("{amount} on {environment}", {
-              amount: formatGiB(status.reclaimableBytes),
-              environment: label,
-            })}
+            title={gt`${{ amount: formatGiB(status.reclaimableBytes) }} on ${{ environment: label }}`}
             description={<code className="select-text break-all">{status.compactCommand}</code>}
             control={
               <div className="flex flex-wrap items-center gap-1.5">
                 <CopyLabelButton
                   value={status.compactCommand}
-                  label={gt("Copy command")}
+                  label={gt`Copy command`}
                   target={{
                     target: "command",
                     unavailableMessage: msg("Clipboard API is unavailable while copying command."),
@@ -143,6 +139,7 @@ function ReclaimRow({
   readonly status: DatabaseStorageStatus;
   readonly dismiss: ReactNode;
 }) {
+  const m = useMessages();
   const gt = useGT();
   const reclaim = useAtomCommand(serverEnvironment.reclaimDatabaseSpace);
   const [confirming, setConfirming] = useState(false);
@@ -158,10 +155,8 @@ function ReclaimRow({
     if (result._tag === "Success") {
       toastManager.add({
         type: "success",
-        title: gt("Reclaiming {amount} on {environment}", { amount, environment: label }),
-        description: gt("T3 Code there restarts and is back in about {minutes} min.", {
-          minutes,
-        }),
+        title: gt`Reclaiming ${{ amount }} on ${{ environment: label }}`,
+        description: gt`T3 Code there restarts and is back in about ${{ minutes }} min.`,
       });
       return;
     }
@@ -170,20 +165,20 @@ function ReclaimRow({
     const error = squashAtomCommandFailure(result);
     toastManager.add({
       type: "error",
-      title: gt("Could not reclaim space on {environment}", { environment: label }),
+      title: gt`Could not reclaim space on ${{ environment: label }}`,
       description:
         error instanceof Error
           ? (thrownErrorMessage(error, m) ?? error.message)
-          : gt("An error occurred."),
+          : gt`An error occurred.`,
     });
   };
   return (
     <SettingsRow
-      title={gt("{amount} on {environment}", { amount, environment: label })}
+      title={gt`${{ amount }} on ${{ environment: label }}`}
       description={
         status.reclaimFailure === undefined
-          ? gt("Restarts T3 Code there. It will be offline for about {minutes} min.", { minutes })
-          : gt("The last attempt failed: {reason}", { reason: status.reclaimFailure })
+          ? gt`Restarts T3 Code there. It will be offline for about ${{ minutes }} min.`
+          : gt`The last attempt failed: ${{ reason: status.reclaimFailure }}`
       }
       control={
         <div className="flex flex-wrap items-center gap-1.5">
@@ -193,7 +188,7 @@ function ReclaimRow({
             disabled={restarting}
             onClick={() => setConfirming(true)}
           >
-            {restarting ? gt("Restarting…") : gt("Reclaim")}
+            {restarting ? gt`Restarting…` : gt`Reclaim`}
           </Button>
           {dismiss}
           <AlertDialog open={confirming} onOpenChange={setConfirming}>

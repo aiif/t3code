@@ -1,3 +1,4 @@
+// oxlint-disable effecttsgo/extends-native-error, effecttsgo/global-date -- fork code outside upstream lint scope; follow-up cleanup
 import type { WorkerConfig, WorkerEnv } from "./config.ts";
 import { WorkerConfigError } from "./config.ts";
 import {

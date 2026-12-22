@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off - tests need real temp directories on disk.
+// oxlint-disable effecttsgo/node-builtin-import -- fork code exception
 import {
   AgentId,
   type AgentDefinition,

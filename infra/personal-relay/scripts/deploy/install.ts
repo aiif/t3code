@@ -1,4 +1,5 @@
-// @effect-diagnostics nodeBuiltinImport:off -- The standalone CLI runs outside the Effect runtime.
+// oxlint-disable effecttsgo/extends-native-error -- fork code outside upstream lint scope; follow-up cleanup
+// oxlint-disable effecttsgo/node-builtin-import -- The standalone CLI runs outside the Effect runtime.
 import * as NodeCrypto from "node:crypto";
 import * as NodeFS from "node:fs";
 import * as NodeFSP from "node:fs/promises";

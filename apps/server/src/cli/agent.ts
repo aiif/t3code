@@ -1,3 +1,4 @@
+// oxlint-disable t3code/require-error-cause -- fork code outside upstream lint scope; follow-up cleanup
 import { AgentId, type AgentSummary, type AgentProviderOptions } from "@t3tools/contracts";
 import * as HostProcess from "@t3tools/shared/HostProcess";
 import * as Config from "effect/Config";

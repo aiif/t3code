@@ -28,10 +28,10 @@ export function ArenaThreadChip({
       to="/arena/$environmentId/$arenaId"
       params={{ environmentId, arenaId: arena.id }}
       className="inline-flex shrink-0 items-center gap-1 rounded-md border bg-muted/50 px-1.5 py-0.5 text-xs text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-      title={gt("Arena: {title}", { title: arena.title })}
+      title={gt`Arena: ${arena.title}`}
     >
       <TrophyIcon className="size-3" />
-      {gt("Arena {ordinal}", { ordinal: candidateOrdinal(index) })}
+      {gt`Arena ${candidateOrdinal(index)}`}
     </Link>
   );
 }

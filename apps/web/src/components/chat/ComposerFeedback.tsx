@@ -2,17 +2,17 @@ import {
   codexFeedbackNotice,
   type CodexFeedbackSubmission,
 } from "@t3tools/client-runtime/state/threads";
-import { msg } from "gt-react";
+import { mSource, msg } from "gt-react";
 import { MessageSquareIcon } from "lucide-react";
 
-import { m, type MessageResolver } from "../../i18n/messages";
+import { type MessageResolver } from "../../i18n/messages";
 import { CopyLabelButton } from "../ui/copy-button";
 import type { ComposerBannerStackItem } from "./ComposerBannerStack";
 
 export function feedbackBannerItem(
   submission: CodexFeedbackSubmission,
   onDismiss: () => void,
-  resolve: MessageResolver = m,
+  resolve: MessageResolver = mSource,
 ): ComposerBannerStackItem | null {
   const notice = codexFeedbackNotice(submission, resolve);
   if (!notice) return null;

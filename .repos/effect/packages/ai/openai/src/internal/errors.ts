@@ -38,6 +38,18 @@ const OpenAiCompatibleErrorBody = Schema.Struct({
 // Error Mappers
 // =============================================================================
 
+const errorTypeToStatus: Record<string, number> = {
+  invalid_request_error: 400,
+  invalid_api_key_error: 401,
+  insufficient_quota_error: 429,
+  rate_limit_error: 429,
+  service_unavailable_error: 503
+}
+
+/** @internal */
+export const statusFromErrorType = (type: string | null | undefined): number =>
+  type != null && Object.hasOwn(errorTypeToStatus, type) ? errorTypeToStatus[type] : 500
+
 /** @internal */
 export const mapSchemaError = dual<
   (method: string) => (error: Schema.SchemaError) => AiError.AiError,
@@ -124,7 +136,7 @@ const mapStatusCodeError = Effect.fnUntraced(function*(
 
   // Try to parse the body as JSON to extract error details
   let json: unknown = undefined
-  // @effect-diagnostics effect/tryCatchInEffectGen:off
+  // oxlint-disable effecttsgo/effect/try-catch-in-effect-gen -- fork code exception
   try {
     json = Predicate.isNotUndefined(body) ? JSON.parse(body) : undefined
   } catch {

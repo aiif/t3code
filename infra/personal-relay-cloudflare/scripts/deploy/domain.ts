@@ -1,3 +1,4 @@
+// oxlint-disable effecttsgo/extends-native-error -- fork code outside upstream lint scope; follow-up cleanup
 export class DeployDomainError extends Error {
   override name = "DeployDomainError";
 }

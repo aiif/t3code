@@ -22,13 +22,13 @@ export function CommandBlock({
         className,
       )}
     >
-      <span className="min-w-0 truncate">
+      <span className="min-w-0 truncate" dir="ltr">
         <span className="mr-2 text-muted-foreground">$</span>
         {command}
       </span>
       <CopyButton
         value={command}
-        label={gt("Copy command")}
+        label={gt`Copy command`}
         target={{
           target: "command",
           unavailableMessage: msg("Clipboard API is unavailable while copying command."),

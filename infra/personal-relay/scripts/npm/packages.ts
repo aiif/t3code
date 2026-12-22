@@ -1,4 +1,5 @@
-// @effect-diagnostics nodeBuiltinImport:off -- The package build runs outside the Effect runtime.
+// oxlint-disable effecttsgo/extends-native-error -- fork code outside upstream lint scope; follow-up cleanup
+// oxlint-disable effecttsgo/node-builtin-import -- The package build runs outside the Effect runtime.
 import * as NodeFSP from "node:fs/promises";
 import * as NodePath from "node:path";
 

@@ -9,14 +9,14 @@ import type {
 } from "@t3tools/contracts";
 import {
   resolveSubagentMetadata,
-  subagentDetailPreview,
+  subagentCardPreview,
 } from "@t3tools/client-runtime/state/subagent-display";
-import { readSelectedEffortValue } from "@t3tools/client-runtime/state/thread-execution";
+import { formatSelectedEffort } from "@t3tools/client-runtime/state/thread-execution";
 import { resolveSelectableModel } from "@t3tools/shared/model";
 import { getTraitsSpeedDisplay, TraitsSpeedIcon } from "./TraitsSpeed";
 import type { SubagentContextUsage } from "@t3tools/client-runtime/state/subagentRuntime";
 import { formatContextWindowTokens } from "../../lib/contextWindow";
-import { useGT, useMessages } from "gt-react";
+import { useGT, useLocale, useMessages } from "gt-react";
 import type { ReactNode } from "react";
 import {
   ActivityIcon,
@@ -60,6 +60,7 @@ export function SubagentTooltipContent(props: {
   usageTotalTokens?: number | undefined;
 }) {
   const gt = useGT();
+  const locale = useLocale();
   const messages = useMessages();
   const childSelection =
     props.modelSelection ??
@@ -73,7 +74,7 @@ export function SubagentTooltipContent(props: {
     props.parentThread !== undefined &&
     props.childProject !== undefined &&
     props.childProject.id !== props.parentThread.projectId;
-  const preview = subagentDetailPreview(props);
+  const preview = subagentCardPreview(props);
   const providerModel = props.provider?.models.find((candidate) => candidate.slug === modelSlug);
   const childModel = props.provider
     ? (resolveSelectableModel(
@@ -87,7 +88,7 @@ export function SubagentTooltipContent(props: {
     childModel === modelSlug && childSelection?.instanceId === props.providerInstanceId
       ? childSelection
       : undefined;
-  const effort = readSelectedEffortValue(
+  const effort = formatSelectedEffort(
     matchingSelection,
     providerModel?.capabilities?.optionDescriptors,
   );
@@ -186,21 +187,21 @@ export function SubagentTooltipContent(props: {
         >
           <StatusIcon aria-hidden className="size-3 shrink-0" />
           {props.status === "idle"
-            ? gt("idle", { $context: "subagent status" })
+            ? gt({ context: "subagent status" })`idle`
             : props.status === "pending"
-              ? gt("pending", { $context: "subagent status" })
+              ? gt({ context: "subagent status" })`pending`
               : props.status === "running"
-                ? gt("running", { $context: "subagent status" })
+                ? gt({ context: "subagent status" })`running`
                 : props.status === "waiting"
-                  ? gt("waiting", { $context: "subagent status" })
+                  ? gt({ context: "subagent status" })`waiting`
                   : props.status === "completed"
-                    ? gt("completed", { $context: "subagent status" })
+                    ? gt({ context: "subagent status" })`completed`
                     : props.status === "failed"
-                      ? gt("failed", { $context: "subagent status" })
+                      ? gt({ context: "subagent status" })`failed`
                       : props.status === "cancelled"
-                        ? gt("cancelled", { $context: "subagent status" })
+                        ? gt({ context: "subagent status" })`cancelled`
                         : props.status === "interrupted"
-                          ? gt("interrupted", { $context: "subagent status" })
+                          ? gt({ context: "subagent status" })`interrupted`
                           : (props.status as string).replaceAll("_", " ")}
         </span>
         {props.elapsed}
@@ -209,15 +210,15 @@ export function SubagentTooltipContent(props: {
         <div className="flex min-w-0 items-center justify-between gap-4">
           <span className="inline-flex shrink-0 items-center gap-1 text-muted-foreground">
             <GaugeIcon aria-hidden className="size-3 shrink-0" />
-            {gt("Context")}
+            {gt`Context`}
           </span>
           <span className="inline-flex items-center gap-1 text-foreground/75 tabular-nums">
             {props.contextUsage.usedPercentage !== null
               ? `${Math.round(props.contextUsage.usedPercentage)}% · `
               : null}
-            {formatContextWindowTokens(props.contextUsage.usedTokens)}
+            {formatContextWindowTokens(props.contextUsage.usedTokens, locale)}
             {props.contextUsage.maxTokens !== null
-              ? ` / ${formatContextWindowTokens(props.contextUsage.maxTokens)}`
+              ? ` / ${formatContextWindowTokens(props.contextUsage.maxTokens, locale)}`
               : null}
           </span>
         </div>
@@ -226,10 +227,10 @@ export function SubagentTooltipContent(props: {
         <div className="flex min-w-0 items-center justify-between gap-4">
           <span className="inline-flex shrink-0 items-center gap-1 text-muted-foreground">
             <ActivityIcon aria-hidden className="size-3 shrink-0" />
-            {gt("Tokens")}
+            {gt`Tokens`}
           </span>
           <span className="text-foreground/75 tabular-nums">
-            {formatContextWindowTokens(props.usageTotalTokens)}
+            {formatContextWindowTokens(props.usageTotalTokens, locale)}
           </span>
         </div>
       ) : null}

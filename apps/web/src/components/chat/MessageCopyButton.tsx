@@ -1,3 +1,4 @@
+import { useMessages } from "gt-react";
 import { useGT } from "gt-react";
 import { memo } from "react";
 import type { LucideIcon } from "lucide-react";
@@ -22,8 +23,9 @@ export const MessageCopyButton = memo(function MessageCopyButton({
   variant?: Extract<ButtonVariant, "outline" | "ghost">;
   className?: string;
 }) {
+  const _m = useMessages();
   const gt = useGT();
-  const label = labelProp ?? gt("Copy message");
+  const label = labelProp ?? gt`Copy message`;
 
   return (
     <CopyButton

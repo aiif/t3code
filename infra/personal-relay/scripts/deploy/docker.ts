@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off -- The standalone CLI runs outside the Effect runtime.
+// oxlint-disable effecttsgo/node-builtin-import -- The standalone CLI runs outside the Effect runtime.
 import * as NodePath from "node:path";
 
 import { CommandError, runCommand } from "./process.ts";

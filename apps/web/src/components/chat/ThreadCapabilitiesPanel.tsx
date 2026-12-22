@@ -7,7 +7,7 @@ import type {
   ThreadId,
 } from "@t3tools/contracts";
 import { formatTokens } from "@t3tools/shared/usageFormat";
-import { useGT } from "gt-react";
+import { part, plural, useGT } from "gt-react";
 import {
   BookOpenIcon,
   ChevronDownIcon,
@@ -91,13 +91,13 @@ export function ThreadCapabilitiesPanel(props: ThreadCapabilitiesPanelProps) {
   return (
     <ThreadDetailsSection
       headingId="thread-details-capabilities-heading"
-      title={gt("Skills and MCP")}
+      title={gt`Skills and MCP`}
       actions={
         <ThreadDetailsControl
           part="icon"
           variant="ghost"
           size="icon-xs"
-          aria-label={gt("Refresh live status")}
+          aria-label={gt`Refresh live status`}
           disabled={liveQuery.isPending}
           onClick={liveQuery.refresh}
         >
@@ -143,10 +143,7 @@ export function ThreadCapabilitiesPanel(props: ThreadCapabilitiesPanelProps) {
               ) : (
                 <ChevronDownIcon aria-hidden className="size-4 shrink-0" />
               )}
-              {gt(
-                "{count, plural, one {# skill listed, not used yet} other {# skills listed, not used yet}}",
-                { count: available.length },
-              )}
+              {gt`${plural({ count: available.length }, { one: part`${{ count: available.length }} skill listed, not used yet`, other: part`${{ count: available.length }} skills listed, not used yet` })}`}
             </ThreadDetailsControl>
             {showAvailable ? (
               <ul className="m-0 list-none p-0">
@@ -178,31 +175,23 @@ function LiveSummary(props: {
   if (live === null) {
     lines.push(
       props.error === null
-        ? gt("Checking the agent session…")
-        : gt("Couldn't read live status: {error}", { error: props.error }),
+        ? gt`Checking the agent session…`
+        : gt`Couldn't read live status: ${props.error}`,
     );
   } else if (live.session === "stopped") {
-    lines.push(gt("The agent session isn't running. Send a message to see what it loads."));
+    lines.push(gt`The agent session isn't running. Send a message to see what it loads.`);
   } else if (live.session === "unsupported") {
-    lines.push(
-      gt("This provider doesn't report what it loaded. Counts below come from the thread."),
-    );
+    lines.push(gt`This provider doesn't report what it loaded. Counts below come from the thread.`);
   } else {
     if (live.skills !== undefined) {
       lines.push(
-        gt("Skill list in context: {tokens} tokens ({included} of {total})", {
-          tokens: formatTokens(live.skills.tokens),
-          included: live.skills.included,
-          total: live.skills.total,
-        }),
+        gt`Skill list in context: ${formatTokens(live.skills.tokens)} tokens (${live.skills.included} of ${live.skills.total})`,
       );
     }
     if (live.mcpServers.some((server) => server.contextTokens !== undefined)) {
-      lines.push(
-        gt("MCP in context: {tokens} tokens", { tokens: formatTokens(props.mcpContextTokens) }),
-      );
+      lines.push(gt`MCP in context: ${formatTokens(props.mcpContextTokens)} tokens`);
     }
-    if (lines.length === 0) lines.push(gt("Live from the running agent session"));
+    if (lines.length === 0) lines.push(gt`Live from the running agent session`);
   }
   return (
     <div className="flex flex-col gap-0.5 px-2.5 pb-1 text-2xs text-muted-foreground">
@@ -222,23 +211,18 @@ function SkillRow(props: {
   const skill = props.skill;
   const state =
     skill.uses > 0
-      ? gt("Loaded {count}×", { count: skill.uses })
+      ? gt`Loaded ${skill.uses}×`
       : skill.requests > 0
-        ? gt("Requested", { $context: "skill usage state" })
+        ? gt({ context: "skill usage state" })`Requested`
         : props.listingTokens === undefined
           ? ""
-          : gt("Listed", { $context: "skill usage state" });
+          : gt({ context: "skill usage state" })`Listed`;
   const detail =
     skill.uses > 0
-      ? gt(
-          "Loaded {count, plural, one {once} other {# times}}. Its full instructions are in context.",
-          {
-            count: skill.uses,
-          },
-        )
+      ? gt`Loaded ${plural({ count: skill.uses }, { one: part`once`, other: part`${{ count: skill.uses }} times` })}. Its full instructions are in context.`
       : skill.requests > 0
-        ? gt("Mentioned in the thread. The provider has not reported loading it.")
-        : gt("Only its name and description are in context until the agent uses it.");
+        ? gt`Mentioned in the thread. The provider has not reported loading it.`
+        : gt`Only its name and description are in context until the agent uses it.`;
   return (
     <CapabilityRow
       icon={<BookOpenIcon aria-hidden className={THREAD_DETAILS_PANEL_ICON_CLASS} />}
@@ -250,15 +234,15 @@ function SkillRow(props: {
           <span className="text-foreground">{detail}</span>
           {props.listingTokens === undefined ? null : (
             <span className="text-muted-foreground">
-              {gt("Listing: {tokens} tokens", { tokens: formatTokens(props.listingTokens) })}
+              {gt`Listing: ${formatTokens(props.listingTokens)} tokens`}
             </span>
           )}
           {skill.uses > 0 && skill.requests > 0 ? (
-            <span className="text-muted-foreground">{gt("Also mentioned in the thread")}</span>
+            <span className="text-muted-foreground">{gt`Also mentioned in the thread`}</span>
           ) : null}
           {skill.path === null ? null : <span className="text-muted-foreground">{skill.path}</span>}
           {props.onOpen === null ? null : (
-            <span className="text-muted-foreground">{gt("Open skill instructions")}</span>
+            <span className="text-muted-foreground">{gt`Open skill instructions`}</span>
           )}
         </>
       }
@@ -273,11 +257,11 @@ function McpRow(props: { readonly server: ThreadCapabilityMcpRow }) {
     live === null
       ? null
       : {
-          connected: gt("Connected", { $context: "MCP server status" }),
-          pending: gt("Connecting", { $context: "MCP server status" }),
-          "needs-auth": gt("Needs sign-in", { $context: "MCP server status" }),
-          failed: gt("Failed", { $context: "MCP server status" }),
-          disabled: gt("Disabled", { $context: "MCP server status" }),
+          connected: gt({ context: "MCP server status" })`Connected`,
+          pending: gt({ context: "MCP server status" })`Connecting`,
+          "needs-auth": gt({ context: "MCP server status" })`Needs sign-in`,
+          failed: gt({ context: "MCP server status" })`Failed`,
+          disabled: gt({ context: "MCP server status" })`Disabled`,
         }[live.status];
   const state =
     live?.contextTokens !== undefined && live.status === "connected"
@@ -295,31 +279,34 @@ function McpRow(props: { readonly server: ThreadCapabilityMcpRow }) {
       tooltip={
         <>
           {statusLabel === null ? (
-            <span className="text-foreground">{gt("Not reported by the running session")}</span>
+            <span className="text-foreground">{gt`Not reported by the running session`}</span>
           ) : (
             <span className="text-foreground">{statusLabel}</span>
           )}
           {live?.toolCount === undefined ? null : (
             <span className="text-muted-foreground">
-              {gt("{count, plural, one {# tool} other {# tools}}", { count: live.toolCount })}
+              {gt`${plural({ count: live.toolCount }, { one: part`${{ count: live.toolCount }} tool`, other: part`${{ count: live.toolCount }} tools` })}`}
             </span>
           )}
           {live?.contextTokens === undefined ? null : (
             <span className="text-muted-foreground">
-              {gt("In context: {tokens} tokens", { tokens: formatTokens(live.contextTokens) })}
+              {gt`In context: ${formatTokens(live.contextTokens)} tokens`}
             </span>
           )}
           {live?.deferredTokens ? (
             <span className="text-muted-foreground">
-              {gt("Deferred until searched: {tokens} tokens", {
-                tokens: formatTokens(live.deferredTokens),
-              })}
+              {gt`Deferred until searched: ${formatTokens(live.deferredTokens)} tokens`}
             </span>
           ) : null}
           <span className="text-muted-foreground">
-            {gt("Called {count, plural, =0 {not yet} one {once} other {# times}} in this thread", {
-              count: calls,
-            })}
+            {gt`Called ${plural(
+              { count: calls },
+              {
+                zero: part`not yet`,
+                one: part`once`,
+                other: part`${{ count: calls }} times`,
+              },
+            )} in this thread`}
           </span>
           {live?.error === undefined ? null : (
             <span className="text-destructive-foreground">{live.error}</span>

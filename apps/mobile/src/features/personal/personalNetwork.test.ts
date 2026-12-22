@@ -1,3 +1,4 @@
+// oxlint-disable t3code/no-mock-soup-in-tests -- legacy fork copy/test patterns kept during upstream sync; follow-up cleanup
 import { describe, expect, it, vi } from "vite-plus/test";
 
 vi.mock("expo-secure-store", () => {

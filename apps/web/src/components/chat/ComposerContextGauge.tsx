@@ -35,6 +35,7 @@ export interface ComposerContextGaugeInput {
 /** The composer's always-on context readout: circular progress ring, output rate, and session average. */
 export function ComposerContextGauge(props: ComposerContextGaugeInput) {
   const gt = useGT();
+  const locale = useLocale();
   const value = composerContextGaugeValue(props.usage);
   if (value === null) return null;
   const fill = composerContextGaugeFill(props.usage);
@@ -55,10 +56,8 @@ export function ComposerContextGauge(props: ComposerContextGaugeInput) {
   const tickCoords = deriveThresholdTickCoordinates(tick);
   const contextAriaLabel =
     fill !== null
-      ? gt("Context: {used}% used", { used: fill })
-      : gt("Context: {usedTokens} tokens used", {
-          usedTokens: formatContextWindowTokens(props.usage.usedTokens),
-        });
+      ? gt`Context: ${fill}% used`
+      : gt`Context: ${formatContextWindowTokens(props.usage.usedTokens, locale)} tokens used`;
 
   return (
     <Tooltip>
@@ -150,9 +149,7 @@ export function ComposerContextGauge(props: ComposerContextGaugeInput) {
               />
               {props.rateSummary.averageRate !== null ? (
                 <span className="text-muted-foreground/75">
-                  {gt("avg {rate}", {
-                    rate: formatTokensPerSecond(props.rateSummary.averageRate),
-                  })}
+                  {gt`avg ${formatTokensPerSecond(props.rateSummary.averageRate)}`}
                 </span>
               ) : null}
             </span>
@@ -177,23 +174,18 @@ function ContextGaugeTooltip({
 }) {
   const gt = useGT();
   const locale = useLocale();
-  const usedTokens = formatContextWindowTokens(usage.usedTokens);
+  const usedTokens = formatContextWindowTokens(usage.usedTokens, locale);
   const maxTokens = usage.maxTokens;
   const threshold = usage.autoCompactThreshold ?? null;
   const lines: ReactNode[] = [
     <span key="headline" className="text-foreground">
-      {fill !== null
-        ? gt("Context: {used}% used", { used: fill })
-        : gt("Context: {usedTokens} tokens used", { usedTokens })}
+      {fill !== null ? gt`Context: ${fill}% used` : gt`Context: ${usedTokens} tokens used`}
     </span>,
   ];
   if (maxTokens != null && maxTokens > 0) {
     lines.push(
       <span key="counts" className="text-muted-foreground">
-        {gt("{used} of {max} tokens", {
-          used: usage.usedTokens.toLocaleString(locale),
-          max: maxTokens.toLocaleString(locale),
-        })}
+        {gt`${usage.usedTokens.toLocaleString(locale)} of ${maxTokens.toLocaleString(locale)} tokens`}
       </span>,
     );
   }
@@ -211,11 +203,7 @@ function ContextGaugeTooltip({
   ) {
     lines.push(
       <span key="latest-rate" className="text-muted-foreground">
-        {gt("Last response: {rate} ({tokens} tokens / {seconds}s)", {
-          rate: formatTokensPerSecond(rateSummary.latestResponseRate),
-          tokens: rateSummary.latestResponseOutputTokens.toLocaleString(locale),
-          seconds: (rateSummary.latestResponseDurationMs / 1000).toFixed(1),
-        })}
+        {gt`Last response: ${formatTokensPerSecond(rateSummary.latestResponseRate)} (${rateSummary.latestResponseOutputTokens.toLocaleString(locale)} tokens / ${(rateSummary.latestResponseDurationMs / 1000).toFixed(1)}s)`}
       </span>,
     );
   }
@@ -226,12 +214,7 @@ function ContextGaugeTooltip({
   ) {
     lines.push(
       <span key="average-rate" className="text-muted-foreground">
-        {gt("Session average: {rate} ({responses} responses, {tokens} tokens / {seconds}s)", {
-          rate: formatTokensPerSecond(rateSummary.averageRate),
-          responses: rateSummary.responses,
-          tokens: rateSummary.totalOutputTokens.toLocaleString(locale),
-          seconds: (rateSummary.totalDurationMs / 1000).toFixed(1),
-        })}
+        {gt`Session average: ${formatTokensPerSecond(rateSummary.averageRate)} (${rateSummary.responses} responses, ${rateSummary.totalOutputTokens.toLocaleString(locale)} tokens / ${(rateSummary.totalDurationMs / 1000).toFixed(1)}s)`}
       </span>,
     );
   }

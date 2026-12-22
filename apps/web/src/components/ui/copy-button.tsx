@@ -86,8 +86,8 @@ export function CopyButton({
   readonly showTooltip?: boolean;
 }) {
   const gt = useGT();
-  const label = labelProp ?? gt("Copy");
-  const copiedLabel = copiedLabelProp ?? gt("Copied");
+  const label = labelProp ?? gt`Copy`;
+  const copiedLabel = copiedLabelProp ?? gt`Copied`;
   const { ref, isCopied, copy } = useCopyAction({ value, ...copyProps });
   const currentLabel = isCopied ? copiedLabel : label;
 
@@ -155,7 +155,7 @@ export function CopyLabelButton({
   readonly className?: string;
 }) {
   const gt = useGT();
-  const copiedLabel = copiedLabelProp ?? gt("Copied");
+  const copiedLabel = copiedLabelProp ?? gt`Copied`;
   const { ref, isCopied, copy } = useCopyAction({ value, ...copyProps });
   const currentLabel = isCopied ? copiedLabel : label;
 
@@ -210,7 +210,7 @@ export function CopyInlineButton({
   readonly tooltipSide?: "top" | "right" | "bottom" | "left";
 }) {
   const gt = useGT();
-  const copiedLabel = copiedLabelProp ?? gt("Copied");
+  const copiedLabel = copiedLabelProp ?? gt`Copied`;
   const { ref, isCopied, copy } = useCopyAction({ value, ...copyProps });
   const currentLabel = isCopied ? copiedLabel : label;
 

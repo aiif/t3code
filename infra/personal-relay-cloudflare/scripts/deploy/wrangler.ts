@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off -- The deploy CLI runs outside the Effect runtime.
+// oxlint-disable effecttsgo/node-builtin-import -- The deploy CLI runs outside the Effect runtime.
 import * as NodeChildProcess from "node:child_process";
 import * as NodeFS from "node:fs";
 import * as NodePath from "node:path";

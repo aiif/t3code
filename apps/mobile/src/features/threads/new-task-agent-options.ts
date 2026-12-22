@@ -1,7 +1,7 @@
 import type { AgentSummary } from "@t3tools/contracts";
 import { msg } from "gt-react-native";
 
-import { m } from "../../i18n/messages";
+import { mSource as m } from "gt-react-native";
 
 /** A lead plans and delegates; a specialist runs the one task it was given. */
 export function groupAgentChoices(agents: ReadonlyArray<AgentSummary>): {
@@ -27,12 +27,7 @@ export function agentDelegationLabel(
         : agent.allowedAgents.map(
             (id) => agents.find((candidate) => candidate.id === id)?.name ?? id,
           );
-  return m(
-    msg("Delegates to {targets} · {parallel} at once", {
-      targets: targets.join(", "),
-      parallel: agent.maxParallel,
-    }),
-  );
+  return m(msg`Delegates to ${targets.join(", ")} · ${agent.maxParallel} at once`);
 }
 
 export function agentSourceLabel(agent: AgentSummary): string {

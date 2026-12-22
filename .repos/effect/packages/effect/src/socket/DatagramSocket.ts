@@ -463,7 +463,7 @@ export class DatagramSocketError
     reason: DatagramSocketErrorReason
   })
 {
-  // @effect-diagnostics-next-line overriddenSchemaConstructor:off
+  // oxlint-disable-next-line effecttsgo/overridden-schema-constructor -- fork code exception
   constructor(props: { readonly reason: DatagramSocketErrorReason }) {
     if ("cause" in props.reason) {
       super({ ...props, cause: props.reason.cause } as any)

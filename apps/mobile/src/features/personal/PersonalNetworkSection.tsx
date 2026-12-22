@@ -7,7 +7,7 @@ import { View } from "react-native";
 import { AppText as Text } from "../../components/ui/AppText";
 import { SymbolView } from "../../components/ui/AppSymbol";
 import { Button } from "../../components/ui/Button";
-import { m } from "../../i18n/messages";
+import { mSource as m } from "gt-react-native";
 import { cn } from "../../lib/cn";
 import { useWorkspaceEnvironments } from "../../state/workspace";
 import { ConnectionFormField } from "../connection/ConnectionFormField";
@@ -38,7 +38,7 @@ function personalAddErrorMessage(cause: unknown): string {
 }
 
 function personalAddedMessage(host: { readonly label: string | null; readonly publicUrl: string }) {
-  return m(msg("Added {host}.", { host: host.label ?? host.publicUrl }));
+  return m(msg`Added ${host.label ?? host.publicUrl}.`);
 }
 
 export function PersonalNetworkSection(props: { readonly onPair: PersonalPair }) {
@@ -96,14 +96,12 @@ export function PersonalNetworkSection(props: { readonly onPair: PersonalPair })
 
   return (
     <SettingsSection
-      title={gt("Personal network")}
-      footer={gt(
-        "Each host key reaches exactly one computer. Several can run at once; manage them in Settings → Environments.",
-      )}
+      title={gt`Personal network`}
+      footer={gt`Each host key reaches exactly one computer. Several can run at once; manage them in Settings → Environments.`}
     >
       <View collapsable={false} className="gap-3.5 bg-grouped-card p-4">
         <ConnectionFormField
-          label={gt("Relay")}
+          label={gt`Relay`}
           autoCapitalize="none"
           autoCorrect={false}
           keyboardType="url"
@@ -115,11 +113,11 @@ export function PersonalNetworkSection(props: { readonly onPair: PersonalPair })
           }}
         />
         <ConnectionFormField
-          label={gt("Host key")}
+          label={gt`Host key`}
           autoCapitalize="none"
           autoComplete="off"
           autoCorrect={false}
-          placeholder={gt("The key this computer shares")}
+          placeholder={gt`The key this computer shares`}
           value={hostKey}
           onChangeText={(value) => {
             setHostKey(value);
@@ -129,7 +127,7 @@ export function PersonalNetworkSection(props: { readonly onPair: PersonalPair })
 
         <View className="flex-row flex-wrap items-center gap-2">
           <Button
-            label={gt("Add computer")}
+            label={gt`Add computer`}
             size="compact"
             loading={busy}
             disabled={relayUrl.trim().length === 0 || hostKey.trim().length === 0}
@@ -183,16 +181,16 @@ export function PersonalNetworkSection(props: { readonly onPair: PersonalPair })
               const status =
                 environment === undefined
                   ? host.paused
-                    ? gt("Paused")
+                    ? gt`Paused`
                     : host.online
-                      ? gt("Online")
-                      : gt("Offline")
+                      ? gt`Online`
+                      : gt`Offline`
                   : environment.isEnabled
                     ? environmentStatusText(
                         { phase: environment.connectionState, error: null, traceId: null },
                         m,
                       )
-                    : gt("Off", { $context: "environment is switched off" });
+                    : gt({ context: "environment is switched off" })`Off`;
               const failed =
                 environment === undefined
                   ? !host.online && !host.paused

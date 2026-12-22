@@ -158,7 +158,7 @@ const mapStatusCodeError = Effect.fnUntraced(function*(
   }
 
   let json: unknown = undefined
-  // @effect-diagnostics effect/tryCatchInEffectGen:off
+  // oxlint-disable effecttsgo/effect/try-catch-in-effect-gen -- fork code exception
   try {
     json = Predicate.isNotUndefined(body) ? JSON.parse(body) : undefined
   } catch {

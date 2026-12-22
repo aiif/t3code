@@ -1,5 +1,4 @@
 #!/usr/bin/env node
-// @effect-diagnostics no-global-process-runtime:off globalProcessRuntime:off nodeBuiltinImport:off -- Standalone build script outside the Effect runtime.
 import * as NodeCrypto from "node:crypto";
 import * as NodeFS from "node:fs";
 import * as NodeFSP from "node:fs/promises";

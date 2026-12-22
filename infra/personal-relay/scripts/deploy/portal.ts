@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off -- The package build runs outside the Effect runtime.
+// oxlint-disable effecttsgo/node-builtin-import -- The package build runs outside the Effect runtime.
 import * as NodePath from "node:path";
 
 import { nativeCommandRunner, runCommand } from "./process.ts";

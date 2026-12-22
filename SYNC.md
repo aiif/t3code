@@ -155,3 +155,14 @@ Pending: none.
     The three databases on this machine — the live `~/.t3/userdata`, `~/.t3/dev`,
     and this checkout's `.t3` — are already in the second state, so nothing else is
     needed here.
+
+- 2026-12-22: `106_AuthPersonalKeyState` → `175_AuthPersonalKeyState`,
+  `107_Arena` → `176_Arena`, `108_PersonalGuestConfigScopes` →
+  `177_PersonalGuestConfigScopes` (upstream's new migrations took `106`–`174`;
+  upstream maximum is `174_DeletedThreadIndex`). The fork's three migrations
+  stay idempotent. Every database that ran the old fork ids needs these rows
+  removed before the merged build starts, so upstream's `106`–`174` can apply
+  and the fork migrations re-run as no-ops under `175`–`177`:
+  `DELETE FROM effect_sql_migrations WHERE migration_id = 106 AND name = 'AuthPersonalKeyState';`
+  `DELETE FROM effect_sql_migrations WHERE migration_id = 107 AND name = 'Arena';`
+  `DELETE FROM effect_sql_migrations WHERE migration_id = 108 AND name = 'PersonalGuestConfigScopes';`

@@ -536,7 +536,7 @@ export class SocketError extends Schema.TaggedError<SocketError>(SocketErrorType
   _tag: Schema.tag("SocketError"),
   reason: SocketErrorReason
 }) {
-  // @effect-diagnostics-next-line overriddenSchemaConstructor:off
+  // oxlint-disable-next-line effecttsgo/overridden-schema-constructor -- fork code exception
   constructor(props: {
     readonly reason: SocketReadError | SocketWriteError | SocketOpenError | SocketUpgradeError | SocketCloseError
   }) {
@@ -629,7 +629,7 @@ const toChannelWithReader = <A extends Uint8Array | string, IE>(
       Effect.forkIn(scope)
     )
 
-    // @effect-diagnostics-next-line returnEffectInGen:off
+    // oxlint-disable-next-line effecttsgo/return-effect-in-gen -- fork code exception
     return Effect.catchCause(
       Effect.suspend(
         (): Pull.Pull<NonEmptyReadonlyArray<A>, SocketError | IE> =>
@@ -1133,7 +1133,7 @@ export const fromWebSocket = <RO, WS extends WebSocketLike>(
       // released during acquisition: skip the open wait
       if (terminalError !== undefined) return yield* Effect.fail(terminalError)
       if (ws.readyState >= 2) {
-        // @effect-diagnostics-next-line unnecessaryFailYieldableError:off
+        // oxlint-disable-next-line effecttsgo/unnecessary-fail-yieldable-error -- fork code exception
         return yield* Effect.fail(error ?? closeError(1006))
       }
 

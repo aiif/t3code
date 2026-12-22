@@ -72,7 +72,7 @@ export function ArenaDetailPage({
     return (
       <SidebarInset className="h-dvh min-h-0 overflow-hidden overscroll-y-none">
         <div className="flex h-full items-center justify-center p-6 text-sm text-muted-foreground">
-          {gt("Arena is not available in guest sessions.")}
+          {gt`Arena is not available in guest sessions.`}
         </div>
       </SidebarInset>
     );
@@ -82,8 +82,8 @@ export function ArenaDetailPage({
     return (
       <div className="flex h-full items-center justify-center p-6 text-sm text-muted-foreground">
         {list.data === null && detail.data === null
-          ? gt("Loading arena…")
-          : gt("This arena no longer exists.")}
+          ? gt`Loading arena…`
+          : gt`This arena no longer exists.`}
       </div>
     );
   }
@@ -168,7 +168,7 @@ function ArenaDetailContent({
     const api = readLocalApi();
     if (api === null || api === undefined) return;
     const confirmed = await api.dialogs.confirm(
-      gt("Delete this arena? Its threads and branches stay."),
+      gt`Delete this arena? Its threads and branches stay.`,
       { variant: "destructive" },
     );
     if (!confirmed) return;
@@ -191,21 +191,17 @@ function ArenaDetailContent({
                   {phaseLabel(phase, gt)}
                 </Badge>
                 {arena.baseRef === null ? null : (
-                  <Badge variant="outline">{gt("Base: {base}", { base: arena.baseRef })}</Badge>
+                  <Badge variant="outline">{gt`Base: ${arena.baseRef}`}</Badge>
                 )}
                 {project === null ? null : <Badge variant="outline">{project.title}</Badge>}
               </div>
               <p className="mt-1 text-xs text-muted-foreground">
-                {gt("{completed} of {total} candidates completed · {running} running", {
-                  completed,
-                  total: arena.candidates.length,
-                  running: running.length,
-                })}
+                {gt`${completed} of ${arena.candidates.length} candidates completed · ${running.length} running`}
               </p>
               <details className="mt-2 text-xs text-muted-foreground">
-                <summary className="cursor-pointer select-none">{gt("Show prompt")}</summary>
+                <summary className="cursor-pointer select-none">{gt`Show prompt`}</summary>
                 <p className="mt-1 whitespace-pre-wrap break-words rounded-md border bg-muted/40 p-2">
-                  {arena.prompt.trim().length === 0 ? gt("(No text prompt)") : arena.prompt}
+                  {arena.prompt.trim().length === 0 ? gt`(No text prompt)` : arena.prompt}
                 </p>
               </details>
             </div>
@@ -218,16 +214,16 @@ function ArenaDetailContent({
                   onClick={() => void stopAll()}
                 >
                   <SquareIcon />
-                  {stopping ? gt("Stopping…") : gt("Stop all")}
+                  {stopping ? gt`Stopping…` : gt`Stop all`}
                 </Button>
               ) : null}
               <Button variant="outline" size="sm" onClick={() => void toggleArchived()}>
                 <ArchiveIcon />
-                {arena.archivedAt === null ? gt("Archive") : gt("Unarchive")}
+                {arena.archivedAt === null ? gt`Archive` : gt`Unarchive`}
               </Button>
               <Button variant="ghost" size="icon-sm" onClick={() => void remove()}>
                 <Trash2Icon />
-                <span className="sr-only">{gt("Delete arena")}</span>
+                <span className="sr-only">{gt`Delete arena`}</span>
               </Button>
             </div>
           </div>
@@ -253,9 +249,9 @@ function ArenaDetailContent({
         {winner !== undefined ? (
           <div className="mx-4 mb-4 flex flex-wrap items-center gap-2 rounded-lg border border-primary/40 bg-primary/5 px-3 py-2 text-sm md:mx-6">
             <TrophyIcon className="size-4 text-primary" />
-            <span>{gt("Kept: {label}", { label: winner.label })}</span>
+            <span>{gt`Kept: ${winner.label}`}</span>
             <Button variant="link" size="sm" onClick={() => openThread(winner.threadId)}>
-              {gt("Open thread")}
+              {gt`Open thread`}
             </Button>
           </div>
         ) : null}
@@ -266,9 +262,9 @@ function ArenaDetailContent({
         >
           {(
             [
-              ["overview", gt("Overview")],
-              ["compare", gt("Code compare")],
-              ["replies", gt("Replies")],
+              ["overview", gt`Overview`],
+              ["compare", gt`Code compare`],
+              ["replies", gt`Replies`],
             ] as const
           ).map(([value, label]) => (
             <button
@@ -367,11 +363,11 @@ function ArenaOverview({
       <table className="w-full text-sm">
         <thead className="bg-muted/60 text-xs text-muted-foreground">
           <tr>
-            <th className="px-3 py-2 text-left font-medium">{gt("Candidate")}</th>
-            <th className="px-3 py-2 text-left font-medium">{gt("Status")}</th>
-            <th className="px-3 py-2 text-right font-medium">{gt("Time")}</th>
-            <th className="px-3 py-2 text-right font-medium">{gt("Files")}</th>
-            <th className="px-3 py-2 text-right font-medium">{gt("Changes")}</th>
+            <th className="px-3 py-2 text-left font-medium">{gt`Candidate`}</th>
+            <th className="px-3 py-2 text-left font-medium">{gt`Status`}</th>
+            <th className="px-3 py-2 text-right font-medium">{gt`Time`}</th>
+            <th className="px-3 py-2 text-right font-medium">{gt`Files`}</th>
+            <th className="px-3 py-2 text-right font-medium">{gt`Changes`}</th>
             <th className="px-3 py-2" />
           </tr>
         </thead>
@@ -416,7 +412,7 @@ function ArenaOverview({
                 </td>
                 <td className="px-3 py-2 text-right">
                   <Button variant="link" size="sm" onClick={() => onOpen(candidate.threadId)}>
-                    {gt("Open")}
+                    {gt`Open`}
                   </Button>
                 </td>
               </tr>
@@ -433,41 +429,41 @@ type Gt = ReturnType<typeof useGT>;
 function phaseLabel(phase: ReturnType<typeof arenaPhase>, gt: Gt): string {
   switch (phase) {
     case "starting":
-      return gt("Starting");
+      return gt`Starting`;
     case "running":
-      return gt("Running");
+      return gt`Running`;
     case "waiting":
-      return gt("Needs your reply");
+      return gt`Needs your reply`;
     case "ready":
-      return gt("Ready to choose");
+      return gt`Ready to choose`;
     case "failed":
-      return gt("All candidates failed");
+      return gt`All candidates failed`;
     case "decided":
-      return gt("Kept");
+      return gt`Kept`;
     case "archived":
-      return gt("Archived");
+      return gt`Archived`;
     case "empty":
-      return gt("No candidates");
+      return gt`No candidates`;
   }
 }
 
 function stateLabel(state: ReturnType<typeof candidateState>, gt: Gt): string {
   switch (state) {
     case "not_started":
-      return gt("Not started");
+      return gt`Not started`;
     case "queued":
-      return gt("Queued");
+      return gt`Queued`;
     case "preparing":
-      return gt("Preparing workspace");
+      return gt`Preparing workspace`;
     case "running":
-      return gt("Running");
+      return gt`Running`;
     case "waiting":
-      return gt("Needs your reply");
+      return gt`Needs your reply`;
     case "completed":
-      return gt("Completed");
+      return gt`Completed`;
     case "failed":
-      return gt("Failed");
+      return gt`Failed`;
     case "stopped":
-      return gt("Stopped");
+      return gt`Stopped`;
   }
 }

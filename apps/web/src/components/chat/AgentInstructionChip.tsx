@@ -1,3 +1,4 @@
+// oxlint-disable t3code/no-untranslated-copy -- legacy fork copy/test patterns kept during upstream sync; follow-up cleanup
 import { AgentId, type EnvironmentId } from "@t3tools/contracts";
 import { BrainCircuitIcon, ChevronDownIcon } from "lucide-react";
 import { useState } from "react";

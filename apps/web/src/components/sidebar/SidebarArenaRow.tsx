@@ -82,19 +82,14 @@ export const SidebarArenaRow = memo(function SidebarArenaRow(props: SidebarArena
 
   const statusText =
     phase === "waiting"
-      ? gt("Needs you")
+      ? gt`Needs you`
       : phase === "decided" && winner
-        ? gt("Kept {ordinal}", {
-            ordinal: candidateOrdinal(
-              arena.candidates.findIndex((c) => c.threadId === winner.threadId),
-            ),
-          })
+        ? gt`Kept ${candidateOrdinal(
+            arena.candidates.findIndex((c) => c.threadId === winner.threadId),
+          )}`
         : phase === "archived"
-          ? gt("Archived")
-          : gt("{completed}/{total}", {
-              completed,
-              total: arena.candidates.length,
-            });
+          ? gt`Archived`
+          : gt`${completed}/${arena.candidates.length}`;
 
   const handleKeyDown = (event: ReactKeyboardEvent) => {
     if ((event.target as HTMLElement).closest("button[data-arena-expand]")) return;
@@ -151,9 +146,7 @@ export const SidebarArenaRow = memo(function SidebarArenaRow(props: SidebarArena
               <button
                 type="button"
                 data-arena-expand="true"
-                aria-label={
-                  expanded ? gt("Collapse arena candidates") : gt("Expand arena candidates")
-                }
+                aria-label={expanded ? gt`Collapse arena candidates` : gt`Expand arena candidates`}
                 onClick={(event) => {
                   event.stopPropagation();
                   props.onToggleExpand(group.arenaKey);
@@ -166,7 +159,7 @@ export const SidebarArenaRow = memo(function SidebarArenaRow(props: SidebarArena
               className={cn("size-3.5 transition-transform", expanded && "rotate-90")}
             />
           </TooltipTrigger>
-          <TooltipPopup side="top">{expanded ? gt("Hide models") : gt("Show models")}</TooltipPopup>
+          <TooltipPopup side="top">{expanded ? gt`Hide models` : gt`Show models`}</TooltipPopup>
         </Tooltip>
 
         <TrophyIcon
@@ -238,15 +231,15 @@ function SidebarArenaCandidateRow({
 
   const stateBadge =
     state === "running" || state === "preparing" || state === "queued"
-      ? gt("Running")
+      ? gt`Running`
       : state === "waiting"
-        ? gt("Needs you")
+        ? gt`Needs you`
         : state === "failed"
-          ? gt("Failed")
+          ? gt`Failed`
           : state === "stopped"
-            ? gt("Stopped")
+            ? gt`Stopped`
             : isArchived
-              ? gt("Archived")
+              ? gt`Archived`
               : null;
 
   return (
@@ -281,7 +274,7 @@ function SidebarArenaCandidateRow({
         ) : null}
         <span className="min-w-0 flex-1 truncate">{item.candidate.label}</span>
         {isWinner ? (
-          <TrophyIcon className="size-3 shrink-0 text-primary" aria-label={gt("Kept")} />
+          <TrophyIcon className="size-3 shrink-0 text-primary" aria-label={gt`Kept`} />
         ) : null}
         {stateBadge ? (
           <span

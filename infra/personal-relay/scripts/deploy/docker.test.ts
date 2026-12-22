@@ -1,3 +1,4 @@
+// oxlint-disable effecttsgo/node-builtin-import -- fork code outside upstream lint scope; follow-up cleanup
 import { expect, it } from "vite-plus/test";
 import * as NodePath from "node:path";
 

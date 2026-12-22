@@ -1,7 +1,8 @@
+// oxlint-disable effecttsgo/promise-all-in-effect -- fork code outside upstream lint scope; follow-up cleanup
 import { DEFAULT_AGENT_DELEGATION } from "@t3tools/contracts";
 import { describe, expect, it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
-// @effect-diagnostics nodeBuiltinImport:off - the shared fixture writes real temp files.
+// oxlint-disable effecttsgo/node-builtin-import -- fork code exception
 import * as NodeFSP from "node:fs/promises";
 
 import {

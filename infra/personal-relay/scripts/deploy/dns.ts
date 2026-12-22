@@ -1,4 +1,3 @@
-// @effect-diagnostics nodeBuiltinImport:off -- The standalone CLI runs outside the Effect runtime.
 import * as NodeCrypto from "node:crypto";
 import * as NodeDnsPromises from "node:dns/promises";
 

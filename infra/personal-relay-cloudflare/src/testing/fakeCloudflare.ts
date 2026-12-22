@@ -1,3 +1,4 @@
+// oxlint-disable effecttsgo/global-date -- fork code outside upstream lint scope; follow-up cleanup
 export interface FakeTunnel {
   readonly id: string;
   name: string;

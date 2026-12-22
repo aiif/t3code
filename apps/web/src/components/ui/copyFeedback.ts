@@ -1,6 +1,6 @@
 import { msg } from "gt-react";
 
-import { m } from "~/i18n/messages";
+import { mSource as m } from "gt-react";
 import { type ClipboardTarget, writeTextToClipboard } from "~/hooks/useCopyToClipboard";
 
 import { toastManager } from "./toast";

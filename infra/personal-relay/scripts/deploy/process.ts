@@ -1,4 +1,5 @@
-// @effect-diagnostics nodeBuiltinImport:off -- The standalone CLI runs outside the Effect runtime.
+// oxlint-disable effecttsgo/extends-native-error -- fork code outside upstream lint scope; follow-up cleanup
+// oxlint-disable effecttsgo/node-builtin-import -- The standalone CLI runs outside the Effect runtime.
 import * as NodeChildProcess from "node:child_process";
 
 import type { CommandOutput, CommandResult, CommandRunOptions, CommandRunner } from "./types.ts";

@@ -21,7 +21,7 @@ import { msg, T, useGT } from "gt-react";
 import { useEffect, useRef, useState } from "react";
 
 import { requestConfirmDialog } from "~/confirmDialog";
-import { m } from "~/i18n/messages";
+import { mSource as m } from "gt-react";
 import { connectPairing as connectPairingCommand } from "../../connection/onboarding";
 import { usePrimaryEnvironment } from "../../state/environments";
 import {
@@ -124,20 +124,10 @@ function PersonalNetworkGuestSettings() {
       setAdminConfig(readPersonalAdminConfig());
       notifyPersonalHostsChanged();
       if (outcome.kind === "host") {
-        setMessage(
-          m(
-            msg("Connected to {host}.", {
-              host: outcome.host.label ?? outcome.host.publicUrl,
-            }),
-          ),
-        );
+        setMessage(m(msg`Connected to ${outcome.host.label ?? outcome.host.publicUrl}.`));
       } else {
         setMessage(
-          m(
-            msg("Connected to relay as admin ({count} computers connected).", {
-              count: outcome.records.length,
-            }),
-          ),
+          m(msg`Connected to relay as admin (${outcome.records.length} computers connected).`),
         );
       }
     } catch (cause) {
@@ -156,15 +146,12 @@ function PersonalNetworkGuestSettings() {
     <SettingsSection
       {...searchableSetting("personal-network")}
       id="personal-network"
-      title={gt("Personal network")}
+      title={gt`Personal network`}
     >
       {adminConfig !== null ? (
         <SettingsRow
-          description={gt(
-            "Relay: {relayUrl}. Open the console to manage registered hosts and guest sessions.",
-            { relayUrl: adminConfig.relayUrl },
-          )}
-          title={gt("Admin console")}
+          description={gt`Relay: ${adminConfig.relayUrl}. Open the console to manage registered hosts and guest sessions.`}
+          title={gt`Admin console`}
         >
           <Button size="sm" variant="outline" onClick={openPersonalAdminConsole}>
             <T>Open admin console</T>
@@ -173,10 +160,8 @@ function PersonalNetworkGuestSettings() {
       ) : null}
 
       <SettingsRow
-        description={gt(
-          "Computers available in this browser. Add a host key to open a computer, or an admin key to connect all computers on the relay.",
-        )}
-        title={gt("Saved computers")}
+        description={gt`Computers available in this browser. Add a host key to open a computer, or an admin key to connect all computers on the relay.`}
+        title={gt`Saved computers`}
       >
         <div className="flex w-full max-w-md flex-col gap-2">
           {guests.length > 0 ? (
@@ -189,7 +174,7 @@ function PersonalNetworkGuestSettings() {
                   <div className="min-w-0">
                     <p className="truncate font-medium">{guest.label ?? guest.publicUrl}</p>
                     <p className="truncate text-muted-foreground">
-                      {guest.paused ? gt("Paused") : guest.online ? gt("Online") : gt("Offline")} ·{" "}
+                      {guest.paused ? gt`Paused` : guest.online ? gt`Online` : gt`Offline`} ·{" "}
                       {guest.relayUrl}
                       {guest.lastError ? ` · ${guest.lastError}` : ""}
                     </p>
@@ -209,14 +194,12 @@ function PersonalNetworkGuestSettings() {
       </SettingsRow>
 
       <SettingsRow
-        description={gt(
-          "Enter a relay URL and key. A host key adds one computer; an admin key adds all computers registered on that relay.",
-        )}
-        title={gt("Add a computer")}
+        description={gt`Enter a relay URL and key. A host key adds one computer; an admin key adds all computers registered on that relay.`}
+        title={gt`Add a computer`}
       >
         <div className="flex w-full max-w-md flex-col gap-2">
           <Input
-            aria-label={gt("Relay URL")}
+            aria-label={gt`Relay URL`}
             disabled={busy}
             onChange={(event) => setRelayUrl(event.currentTarget.value)}
             placeholder="https://relay.example.com"
@@ -224,11 +207,11 @@ function PersonalNetworkGuestSettings() {
           />
           <div className="flex gap-2">
             <Input
-              aria-label={gt("Key")}
+              aria-label={gt`Key`}
               autoComplete="off"
               disabled={busy}
               onChange={(event) => setKey(event.currentTarget.value)}
-              placeholder={gt("Paste a host or admin key")}
+              placeholder={gt`Paste a host or admin key`}
               type="password"
               value={key}
             />
@@ -376,14 +359,8 @@ function PersonalNetworkSettingsForHost({ environmentId }: { environmentId: Envi
           setMessage(
             m(
               targetProfile?.hostId != null
-                ? msg(
-                    "Switched to {relayUrl}. The previous relay stays registered, so guests keep their keys.",
-                    { relayUrl: nextRelay },
-                  )
-                : msg(
-                    "Switched to {relayUrl}. Add its host key to guests once; paired guests that synced it pick it up automatically.",
-                    { relayUrl: nextRelay },
-                  ),
+                ? msg`Switched to ${nextRelay}. The previous relay stays registered, so guests keep their keys.`
+                : msg`Switched to ${nextRelay}. Add its host key to guests once; paired guests that synced it pick it up automatically.`,
             ),
           );
         } else {
@@ -435,10 +412,7 @@ function PersonalNetworkSettingsForHost({ environmentId }: { environmentId: Envi
     }
     const confirmed = await requestConfirmDialog(
       m(
-        msg(
-          "Forget {relayUrl} on this computer? The relay still lists this host until it is removed from the relay's admin console.",
-          { relayUrl: selected.relayUrl },
-        ),
+        msg`Forget ${selected.relayUrl} on this computer? The relay still lists this host until it is removed from the relay's admin console.`,
       ),
       { variant: "destructive" },
     );
@@ -509,7 +483,7 @@ function PersonalNetworkSettingsForHost({ environmentId }: { environmentId: Envi
     setGuests(upsertPersonalHost(record));
     notifyPersonalHostsChanged();
     setGuestKey("");
-    setMessage(m(msg("Added {host}.", { host: host.label ?? host.publicUrl })));
+    setMessage(m(msg`Added ${host.label ?? host.publicUrl}.`));
   };
 
   const refreshGuests = async () => {
@@ -559,7 +533,7 @@ function PersonalNetworkSettingsForHost({ environmentId }: { environmentId: Envi
   const isCurrentRelay =
     status?.enabled === true && normalizeRelayUrl(status.relayUrl ?? "") === normalizedRelayUrl;
   const actionLabel =
-    status?.enabled !== true ? gt("Register") : isCurrentRelay ? gt("Save") : gt("Switch");
+    status?.enabled !== true ? gt`Register` : isCurrentRelay ? gt`Save` : gt`Switch`;
   const relaySuggestions = [
     ...new Set([
       ...relays.map((relay) => relay.relayUrl),
@@ -574,16 +548,10 @@ function PersonalNetworkSettingsForHost({ environmentId }: { environmentId: Envi
       const confirmed = await requestConfirmDialog(
         learned
           ? m(
-              msg(
-                "Switch this computer to {relayUrl}? Guests using {currentRelayUrl} go offline until you switch back; their host keys stay valid.",
-                { relayUrl: normalizedRelayUrl, currentRelayUrl: status.relayUrl ?? "" },
-              ),
+              msg`Switch this computer to ${normalizedRelayUrl}? Guests using ${status.relayUrl ?? ""} go offline until you switch back; their host keys stay valid.`,
             )
           : m(
-              msg(
-                "Switch this computer to {relayUrl}? Paired guests have not learned this relay yet. Save it first if you want them to add it automatically; switching now may ask each guest for its host key.",
-                { relayUrl: normalizedRelayUrl },
-              ),
+              msg`Switch this computer to ${normalizedRelayUrl}? Paired guests have not learned this relay yet. Save it first if you want them to add it automatically; switching now may ask each guest for its host key.`,
             ),
       );
       if (confirmed === false) return;
@@ -595,13 +563,11 @@ function PersonalNetworkSettingsForHost({ environmentId }: { environmentId: Envi
     <SettingsSection
       {...searchableSetting("personal-network")}
       id="personal-network"
-      title={gt("Personal network")}
+      title={gt`Personal network`}
     >
       <SettingsRow
-        title={gt("Share this computer")}
-        description={gt(
-          "Guests with this computer's host key can use its projects while the app is running and sharing is on. Closing the window keeps sharing on; Quit stops it.",
-        )}
+        title={gt`Share this computer`}
+        description={gt`Guests with this computer's host key can use its projects while the app is running and sharing is on. Closing the window keeps sharing on; Quit stops it.`}
       >
         <div className="flex w-full max-w-md flex-col gap-2">
           <Select
@@ -612,14 +578,14 @@ function PersonalNetworkSettingsForHost({ environmentId }: { environmentId: Envi
               setRelayKey("");
             }}
           >
-            <SelectTrigger aria-label={gt("Saved relay")} size="sm">
-              <SelectValue>{selectedRelay?.relayUrl ?? gt("New relay…")}</SelectValue>
+            <SelectTrigger aria-label={gt`Saved relay`} size="sm">
+              <SelectValue>{selectedRelay?.relayUrl ?? gt`New relay…`}</SelectValue>
             </SelectTrigger>
             <SelectPopup align="start">
               {relays.map((relay) => (
                 <SelectItem hideIndicator key={relay.relayUrl} value={relay.relayUrl}>
                   {relay.relayUrl}
-                  {relay.hostId === null ? gt(" (not registered)") : ""}
+                  {relay.hostId === null ? gt` (not registered)` : ""}
                 </SelectItem>
               ))}
               <SelectItem hideIndicator value={NEW_RELAY_VALUE}>
@@ -628,7 +594,7 @@ function PersonalNetworkSettingsForHost({ environmentId }: { environmentId: Envi
             </SelectPopup>
           </Select>
           <Input
-            aria-label={gt("Relay URL")}
+            aria-label={gt`Relay URL`}
             disabled={busy}
             onChange={(event) => {
               relayTouched.current = true;
@@ -638,24 +604,24 @@ function PersonalNetworkSettingsForHost({ environmentId }: { environmentId: Envi
             value={relayUrl}
           />
           <Input
-            aria-label={gt("Relay key")}
+            aria-label={gt`Relay key`}
             autoComplete="off"
             disabled={busy}
             onChange={(event) => setRelayKey(event.currentTarget.value)}
             placeholder={
               selectedRelay?.hasRelayKey === true
-                ? gt("Saved enrollment key (leave blank to reuse)")
-                : gt("Enrollment key (Cloudflare relays only)")
+                ? gt`Saved enrollment key (leave blank to reuse)`
+                : gt`Enrollment key (Cloudflare relays only)`
             }
             type="password"
             value={relayKey}
           />
           <div className="flex gap-2">
             <Input
-              aria-label={gt("This computer's label")}
+              aria-label={gt`This computer's label`}
               disabled={busy}
               onChange={(event) => setLabel(event.currentTarget.value)}
-              placeholder={gt("Home PC")}
+              placeholder={gt`Home PC`}
               value={label}
             />
             <Button
@@ -694,13 +660,13 @@ function PersonalNetworkSettingsForHost({ environmentId }: { environmentId: Envi
             <div className="space-y-2 text-xs text-muted-foreground">
               <p>
                 {status.paused
-                  ? gt("Paused: guests cannot connect.")
+                  ? gt`Paused: guests cannot connect.`
                   : status.online
-                    ? gt("Online and discoverable.")
-                    : gt("Connecting…")}
+                    ? gt`Online and discoverable.`
+                    : gt`Connecting…`}
                 {status.publicUrl ? ` · ${status.publicUrl}` : ""}
                 {status.connectorKind
-                  ? ` · ${status.connectorKind === "cloudflare-tunnel" ? gt("Cloudflare Tunnel") : "frpc"} ${status.connectorRunning ? gt("running") : gt("stopped")}`
+                  ? ` · ${status.connectorKind === "cloudflare-tunnel" ? gt`Cloudflare Tunnel` : "frpc"} ${status.connectorRunning ? gt`running` : gt`stopped`}`
                   : ""}
               </p>
               {status.connectorKind === "cloudflare-tunnel" && status.connectorMode === "quick" ? (
@@ -782,14 +748,12 @@ function PersonalNetworkSettingsForHost({ environmentId }: { environmentId: Envi
       </SettingsRow>
 
       <SettingsRow
-        title={gt("Add a computer")}
-        description={gt(
-          "Paste a host key from another computer. Each key is a separate environment, and several can run at the same time.",
-        )}
+        title={gt`Add a computer`}
+        description={gt`Paste a host key from another computer. Each key is a separate environment, and several can run at the same time.`}
       >
         <div className="flex w-full max-w-md flex-col gap-2">
           <Input
-            aria-label={gt("Guest relay URL")}
+            aria-label={gt`Guest relay URL`}
             disabled={busy}
             list="personal-relay-urls"
             onChange={(event) => setGuestRelay(event.currentTarget.value)}
@@ -803,11 +767,11 @@ function PersonalNetworkSettingsForHost({ environmentId }: { environmentId: Envi
           </datalist>
           <div className="flex gap-2">
             <Input
-              aria-label={gt("Host key")}
+              aria-label={gt`Host key`}
               autoComplete="off"
               disabled={busy}
               onChange={(event) => setGuestKey(event.currentTarget.value)}
-              placeholder={gt("Paste a host key")}
+              placeholder={gt`Paste a host key`}
               type="password"
               value={guestKey}
             />
@@ -829,7 +793,7 @@ function PersonalNetworkSettingsForHost({ environmentId }: { environmentId: Envi
                   <div className="min-w-0">
                     <p className="truncate font-medium">{guest.label ?? guest.publicUrl}</p>
                     <p className="truncate text-muted-foreground">
-                      {guest.paused ? gt("Paused") : guest.online ? gt("Online") : gt("Offline")} ·{" "}
+                      {guest.paused ? gt`Paused` : guest.online ? gt`Online` : gt`Offline`} ·{" "}
                       {guest.relayUrl}
                       {guest.lastError ? ` · ${guest.lastError}` : ""}
                     </p>

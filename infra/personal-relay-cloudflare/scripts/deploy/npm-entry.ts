@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off -- The installed CLI runs outside the Effect runtime.
+// oxlint-disable effecttsgo/node-builtin-import -- The installed CLI runs outside the Effect runtime.
 import * as NodeFSP from "node:fs/promises";
 import * as NodeOS from "node:os";
 import * as NodePath from "node:path";

@@ -11,7 +11,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { AppText as Text } from "../../components/ui/AppText";
 import { SymbolView } from "../../components/ui/AppSymbol";
 import { useDeadlinePassed } from "../../lib/clock";
-import { formatBytes } from "../../lib/formatBytes";
+import { formatBytes } from "@t3tools/shared/formatBytes";
 import {
   type AppUpdateCheckState,
   type MobileDownloadProgress,
@@ -30,7 +30,7 @@ export function SettingsAboutRouteScreen() {
   const insets = useSafeAreaInsets();
 
   return (
-    <SettingsScreen title={gt("About")}>
+    <SettingsScreen title={gt`About`}>
       <ScrollView
         contentInsetAdjustmentBehavior="automatic"
         showsVerticalScrollIndicator={false}
@@ -94,7 +94,7 @@ function AppSettingsSection() {
     await settlePromise(() =>
       runAppUpdateCheck({
         applyMode: "immediate",
-        onFailure: (message) => Dialog.alert(gt("Update failed"), message),
+        onFailure: (message) => Dialog.alert(gt`Update failed`, message),
         onProgress: (progress) => setDownloadProgress(progress),
         onStateChange: (state) => {
           setCheckState({
@@ -114,11 +114,11 @@ function AppSettingsSection() {
     if (!updateCheckAvailable || updateInFlight.current) return;
     if (updateState === "downloading") {
       Dialog.confirm({
-        title: gt("Cancel download?"),
-        message: gt("Do you want to cancel the active update download?"),
-        confirmText: gt("Cancel download"),
+        title: gt`Cancel download?`,
+        message: gt`Do you want to cancel the active update download?`,
+        confirmText: gt`Cancel download`,
         destructive: true,
-        cancelText: gt("Continue"),
+        cancelText: gt`Continue`,
         onConfirm: handleCancelDownload,
       });
       return;
@@ -128,17 +128,17 @@ function AppSettingsSection() {
 
   const statusLabel =
     updateState === "checking"
-      ? gt("Checking…")
+      ? gt`Checking…`
       : updateState === "downloading"
         ? downloadProgress && downloadProgress.percent > 0
-          ? `${gt("Downloading…")} ${downloadProgress.percent}%`
-          : gt("Downloading…")
+          ? `${gt`Downloading…`} ${downloadProgress.percent}%`
+          : gt`Downloading…`
         : updateState === "ready"
-          ? gt("Update ready")
+          ? gt`Update ready`
           : updateState === "restarting"
-            ? gt("Restarting…")
+            ? gt`Restarting…`
             : updateState === "current"
-              ? gt("Up to date")
+              ? gt`Up to date`
               : null;
 
   const versionRow = (
@@ -163,35 +163,29 @@ function AppSettingsSection() {
   );
 
   return (
-    <SettingsSection title={gt("App", { $context: "settings section about this mobile app" })}>
-      <SettingsRow
-        icon="internaldrive"
-        label={gt("Client Storage")}
-        target="SettingsClientStorage"
-      />
-      <SettingsRow icon="stethoscope" label={gt("Diagnostics")} target="SettingsDiagnostics" />
+    <SettingsSection title={gt({ context: "settings section about this mobile app" })`App`}>
+      <SettingsRow icon="internaldrive" label={gt`Client Storage`} target="SettingsClientStorage" />
+      <SettingsRow icon="stethoscope" label={gt`Diagnostics`} target="SettingsDiagnostics" />
       <SettingsRow
         icon="doc.on.doc"
-        label={gt("Open source licenses")}
+        label={gt`Open source licenses`}
         target="SettingsOpenSourceLicenses"
       />
-      <SettingsRow icon="doc.text" label={gt("Legal")} fullScreenTarget="SettingsLegal" />
+      <SettingsRow icon="doc.text" label={gt`Legal`} fullScreenTarget="SettingsLegal" />
       {updateCheckAvailable ? (
         <SettingsRow
           icon="arrow.clockwise"
-          label={
-            updateState === "downloading" ? gt("Downloading update…") : gt("Check for updates")
-          }
+          label={updateState === "downloading" ? gt`Downloading update…` : gt`Check for updates`}
           value={statusLabel ?? undefined}
           disabled={updateState === "checking" || updateState === "restarting"}
           onPress={() => {
             if (updateState === "downloading") {
               Dialog.confirm({
-                title: gt("Cancel download?"),
-                message: gt("Do you want to cancel the active update download?"),
-                confirmText: gt("Cancel download"),
+                title: gt`Cancel download?`,
+                message: gt`Do you want to cancel the active update download?`,
+                confirmText: gt`Cancel download`,
                 destructive: true,
-                cancelText: gt("Continue"),
+                cancelText: gt`Continue`,
                 onConfirm: handleCancelDownload,
               });
             } else {
@@ -205,21 +199,21 @@ function AppSettingsSection() {
           <View className="flex-row items-center justify-between">
             <View className="flex-1 pr-3">
               <Text className="text-base font-semibold text-foreground">
-                {gt("Downloading update…")}
+                {gt`Downloading update…`}
               </Text>
               <Text className="text-sm text-foreground-muted mt-0.5">
                 {downloadProgress && downloadProgress.totalBytes > 0
                   ? `${downloadProgress.percent}% · ${formatBytes(downloadProgress.bytesWritten)} / ${formatBytes(downloadProgress.totalBytes)}`
-                  : gt("Connecting…")}
+                  : gt`Connecting…`}
               </Text>
             </View>
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel={gt("Cancel update download")}
+              accessibilityLabel={gt`Cancel update download`}
               className="rounded-full bg-surface-muted px-4 py-1.5 active:opacity-70"
               onPress={handleCancelDownload}
             >
-              <Text className="text-sm font-medium text-destructive">{gt("Cancel")}</Text>
+              <Text className="text-sm font-medium text-destructive">{gt`Cancel`}</Text>
             </Pressable>
           </View>
           <View className="h-2 w-full overflow-hidden rounded-full bg-surface-muted">
@@ -232,7 +226,7 @@ function AppSettingsSection() {
       ) : null}
       {updateCheckAvailable ? (
         <Pressable
-          accessibilityLabel={gt("Version {version}", { version: versionLabel })}
+          accessibilityLabel={gt`Version ${{ version: versionLabel }}`}
           accessibilityRole="text"
           disabled={busy}
           onPress={handleVersionPress}

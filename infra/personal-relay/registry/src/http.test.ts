@@ -1,3 +1,4 @@
+// oxlint-disable effecttsgo/global-fetch, effecttsgo/node-builtin-import -- fork code outside upstream lint scope; follow-up cleanup
 import { expect, it } from "vite-plus/test";
 import type * as NodeHttp from "node:http";
 import type * as NodeNet from "node:net";

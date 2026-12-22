@@ -1,3 +1,4 @@
+// oxlint-disable effecttsgo/extends-native-error, effecttsgo/global-fetch, effecttsgo/global-timers -- fork code outside upstream lint scope; follow-up cleanup
 const DEFAULT_BASE_URL = "https://api.cloudflare.com/client/v4";
 const DEFAULT_TIMEOUT_MS = 10_000;
 

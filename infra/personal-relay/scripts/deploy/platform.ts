@@ -1,5 +1,4 @@
 /* oxlint-disable t3code/no-global-process-runtime -- The standalone deploy CLI needs the host platform. */
-// @effect-diagnostics nodeBuiltinImport:off -- The standalone CLI runs outside the Effect runtime.
 import * as NodeNet from "node:net";
 import * as NodeOS from "node:os";
 

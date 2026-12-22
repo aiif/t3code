@@ -49,7 +49,7 @@ export function DraftThreadHeader(props: {
     });
   };
   const requiresThread = () =>
-    Dialog.alert(gt("Available after the first message"), gt("This action needs a saved thread."));
+    Dialog.alert(gt`Available after the first message`, gt`This action needs a saved thread.`);
   const [detailsOpen, setDetailsOpen] = useState(false);
   const gitControls: ThreadGitControlsProps = {
     environmentId,
@@ -75,7 +75,7 @@ export function DraftThreadHeader(props: {
       if (!canWriteGit || !props.cwd) return;
       const result = await pull({ environmentId, input: { cwd: props.cwd } });
       if (AsyncResult.isFailure(result))
-        Dialog.alert(gt("Could not pull"), String(Cause.squash(result.cause)));
+        Dialog.alert(gt`Could not pull`, String(Cause.squash(result.cause)));
     },
     onRunAction: async (input) => {
       if (!canWriteGit || !props.cwd) return null;
@@ -85,7 +85,7 @@ export function DraftThreadHeader(props: {
         actionId: uuidv4(),
       });
       if (AsyncResult.isFailure(result)) {
-        Dialog.alert(gt("Git action failed"), String(Cause.squash(result.cause)));
+        Dialog.alert(gt`Git action failed`, String(Cause.squash(result.cause)));
         return null;
       }
       return result.value;
@@ -95,10 +95,13 @@ export function DraftThreadHeader(props: {
     <>
       <ThreadHeader
         draft
-        title={gt("New thread")}
+        title={gt`New thread`}
         subtitle=""
+        hasThreadCwd={props.cwd !== null}
+        cwd={props.cwd}
+        inspectorMode={null}
+        onOpenFilesInspector={openFiles}
         gitControls={gitControls}
-        onOpenDetails={() => setDetailsOpen(true)}
       />
       <ThreadDetailsSheet
         visible={detailsOpen}

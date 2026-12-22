@@ -1,4 +1,5 @@
-// @effect-diagnostics nodeBuiltinImport:off -- The deploy CLI runs outside the Effect runtime.
+// oxlint-disable effecttsgo/extends-native-error -- fork code outside upstream lint scope; follow-up cleanup
+// oxlint-disable effecttsgo/node-builtin-import -- The deploy CLI runs outside the Effect runtime.
 import * as NodeFSP from "node:fs/promises";
 import * as NodePath from "node:path";
 import * as NodeReadlinePromises from "node:readline/promises";
@@ -77,12 +78,12 @@ interface ResolvedMode {
 }
 
 function defaultNow(): string {
-  // @effect-diagnostics-next-line globalDate:off -- The standalone CLI timestamps files outside Effect.
+  // oxlint-disable-next-line effecttsgo/global-date -- The standalone CLI timestamps files outside Effect.
   return new Date().toISOString();
 }
 
 function defaultFetch(input: string, init?: RequestInit): Promise<Response> {
-  // @effect-diagnostics-next-line globalFetch:off -- The standalone CLI is not Effect code.
+  // oxlint-disable-next-line effecttsgo/global-fetch -- The standalone CLI is not Effect code.
   return globalThis.fetch(input, init);
 }
 

@@ -1,3 +1,4 @@
+// oxlint-disable effecttsgo/global-date -- fork code outside upstream lint scope; follow-up cleanup
 import { describe, expect, it } from "vite-plus/test";
 
 import { handleApiRequest, type RegistryRequestContext } from "./api.ts";

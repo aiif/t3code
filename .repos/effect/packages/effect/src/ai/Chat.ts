@@ -804,7 +804,7 @@ export class ChatNotFoundError extends Schema.Error<ChatNotFoundError>(
  * @category services
  * @since 4.0.0
  */
-// @effect-diagnostics effect/leakingRequirements:off
+// oxlint-disable effecttsgo/effect/leaking-requirements -- fork code exception
 export class Persistence extends Context.Service<Persistence, Persistence.Service>()(
   "effect/ai/Chat/Persisted"
 ) {}

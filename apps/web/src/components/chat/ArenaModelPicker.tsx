@@ -246,11 +246,8 @@ export const ArenaModelPicker = memo(function ArenaModelPicker(props: {
   const triggerTooltip = props.disabledReason
     ? props.disabledReason
     : isArenaActive
-      ? gt("Arena mode ({count}): {models}", {
-          count: selectedEntries.length,
-          models: selectedEntries.map((entry) => entry.fullLabel).join(", "),
-        })
-      : gt("Arena mode: compare multiple models");
+      ? gt`Arena mode (${selectedEntries.length}): ${selectedEntries.map((entry) => entry.fullLabel).join(", ")}`
+      : gt`Arena mode: compare multiple models`;
 
   const renderModelRow = (item: ArenaFlatModelItem, showProviderName: boolean) => {
     const matched = matchingSelection(item);
@@ -259,7 +256,7 @@ export const ArenaModelPicker = memo(function ArenaModelPicker(props: {
     const customDisabledReason = props.getModelDisabledReason?.(item.instanceId, item.slug) ?? null;
     const capDisabledReason =
       !checked && draftSelections.length >= ARENA_MAX_CANDIDATES
-        ? gt("At most {max} models can run in an arena.", { max: ARENA_MAX_CANDIDATES })
+        ? gt`At most ${ARENA_MAX_CANDIDATES} models can run in an arena.`
         : null;
     const disabledReason = customDisabledReason ?? capDisabledReason;
 
@@ -328,16 +325,14 @@ export const ArenaModelPicker = memo(function ArenaModelPicker(props: {
           ) : null}
           {item.badge === "new" ? (
             <Badge variant="outline" size="sm">
-              {gt("New", { $context: "badge on a newly added model" })}
+              {gt({ context: "badge on a newly added model" })`New`}
             </Badge>
           ) : null}
         </button>
         {checked ? (
           <button
             type="button"
-            aria-label={gt("Configure {model} reasoning effort", {
-              model: getDisplayModelName(item),
-            })}
+            aria-label={gt`Configure ${getDisplayModelName(item)} reasoning effort`}
             onClick={() => setFocusedCandidateKey(item.key)}
             className={cn(
               "me-1.5 inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-md border px-2 py-1 text-xs transition-colors outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
@@ -393,8 +388,8 @@ export const ArenaModelPicker = memo(function ArenaModelPicker(props: {
                   aria-pressed={isArenaActive || props.open}
                   aria-label={
                     isArenaActive
-                      ? gt("Arena mode ({count} models)", { count: selectedEntries.length })
-                      : gt("Arena mode")
+                      ? gt`Arena mode (${selectedEntries.length} models)`
+                      : gt`Arena mode`
                   }
                   className={cn(
                     "shrink-0 transition-colors",
@@ -431,7 +426,7 @@ export const ArenaModelPicker = memo(function ArenaModelPicker(props: {
               <span data-composer-control-label className="tabular-nums">
                 {size === "xs"
                   ? String(selectedEntries.length)
-                  : gt("{count} models", { count: selectedEntries.length })}
+                  : gt`${selectedEntries.length} models`}
               </span>
             </>
           ) : null}
@@ -450,13 +445,10 @@ export const ArenaModelPicker = memo(function ArenaModelPicker(props: {
           <div className="flex items-center justify-between gap-3 border-b border-border/70 px-5 py-3.5">
             <div className="flex min-w-0 items-center gap-2.5">
               <TrophyIcon className="size-4 shrink-0 text-primary" />
-              <DialogTitle>{gt("Arena models")}</DialogTitle>
+              <DialogTitle>{gt`Arena models`}</DialogTitle>
               <Badge variant="outline" size="sm">
                 <span className="tabular-nums">
-                  {gt("{count}/{max}", {
-                    count: draftSelections.length,
-                    max: ARENA_MAX_CANDIDATES,
-                  })}
+                  {gt`${draftSelections.length}/${ARENA_MAX_CANDIDATES}`}
                 </span>
               </Badge>
             </div>
@@ -466,7 +458,7 @@ export const ArenaModelPicker = memo(function ArenaModelPicker(props: {
                   type="button"
                   variant="ghost"
                   size="icon-sm"
-                  aria-label={gt("Close", { $context: "button, closes the dialog" })}
+                  aria-label={gt({ context: "button, closes the dialog" })`Close`}
                 />
               }
             >
@@ -492,14 +484,14 @@ export const ArenaModelPicker = memo(function ArenaModelPicker(props: {
                     }
                     event.stopPropagation();
                   }}
-                  placeholder={gt("Search models across providers...")}
-                  aria-label={gt("Search models across providers")}
+                  placeholder={gt`Search models across providers...`}
+                  aria-label={gt`Search models across providers`}
                   className="min-w-0 flex-1 bg-transparent text-sm text-foreground outline-none placeholder:text-muted-foreground"
                 />
                 {searchQuery.length > 0 ? (
                   <button
                     type="button"
-                    aria-label={gt("Clear search")}
+                    aria-label={gt`Clear search`}
                     onClick={() => {
                       setSearchQuery("");
                       searchInputRef.current?.focus();
@@ -519,7 +511,7 @@ export const ArenaModelPicker = memo(function ArenaModelPicker(props: {
                     </div>
                   ) : (
                     <p className="px-2 py-10 text-center text-sm text-muted-foreground">
-                      {gt("No models found")}
+                      {gt`No models found`}
                     </p>
                   )
                 ) : sections.length > 0 ? (
@@ -547,7 +539,7 @@ export const ArenaModelPicker = memo(function ArenaModelPicker(props: {
                   </div>
                 ) : (
                   <p className="px-2 py-10 text-center text-sm text-muted-foreground">
-                    {gt("No ready providers available")}
+                    {gt`No ready providers available`}
                   </p>
                 )}
               </div>
@@ -559,7 +551,7 @@ export const ArenaModelPicker = memo(function ArenaModelPicker(props: {
             >
               <div className="border-b border-border/70 px-3 py-2.5">
                 <div className="text-xs font-medium text-muted-foreground">
-                  {gt("Reasoning effort & options")}
+                  {gt`Reasoning effort & options`}
                 </div>
                 {selectedEntries.length > 0 ? (
                   <div className="mt-2 flex flex-wrap gap-1.5">
@@ -605,7 +597,7 @@ export const ArenaModelPicker = memo(function ArenaModelPicker(props: {
                   </div>
                 ) : (
                   <p className="mt-1.5 text-xs text-muted-foreground">
-                    {gt("Pick models on the left to configure their reasoning effort.")}
+                    {gt`Pick models on the left to configure their reasoning effort.`}
                   </p>
                 )}
               </div>
@@ -621,7 +613,7 @@ export const ArenaModelPicker = memo(function ArenaModelPicker(props: {
                 </DockedPickerContext>
               ) : (
                 <div className="flex flex-1 items-center justify-center p-4 text-center text-xs text-muted-foreground">
-                  {gt("Select at least one model to adjust reasoning effort.")}
+                  {gt`Select at least one model to adjust reasoning effort.`}
                 </div>
               )}
             </aside>
@@ -630,15 +622,13 @@ export const ArenaModelPicker = memo(function ArenaModelPicker(props: {
           <div className="flex items-center justify-between gap-3 border-t border-border/70 bg-muted/40 px-5 py-3">
             <span className="min-w-0 truncate text-xs text-muted-foreground">
               {draftSelections.length < 2
-                ? gt("Pick at least 2 models to start an arena")
-                : gt("{count} models selected · Each runs in its own worktree", {
-                    count: draftSelections.length,
-                  })}
+                ? gt`Pick at least 2 models to start an arena`
+                : gt`${draftSelections.length} models selected · Each runs in its own worktree`}
             </span>
             <div className="flex shrink-0 items-center gap-2">
               {draftSelections.length > 0 || isArenaActive ? (
                 <Button type="button" variant="ghost" size="sm" onClick={exitArena}>
-                  {gt("Exit arena")}
+                  {gt`Exit arena`}
                 </Button>
               ) : null}
               <Button
@@ -647,7 +637,7 @@ export const ArenaModelPicker = memo(function ArenaModelPicker(props: {
                 size="sm"
                 onClick={() => closePicker()}
               >
-                {draftSelections.length >= 2 ? gt("Done") : gt("Close")}
+                {draftSelections.length >= 2 ? gt`Done` : gt`Close`}
               </Button>
             </div>
           </div>

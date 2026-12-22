@@ -7,7 +7,7 @@ import {
 } from "@t3tools/contracts";
 import type { EnvironmentProject } from "@t3tools/client-runtime/state/shell";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/models";
-import { useGT } from "gt-react";
+import { part, plural, useGT } from "gt-react";
 import { useState } from "react";
 import { newThreadId } from "~/lib/utils";
 
@@ -87,8 +87,8 @@ export function ArenaDecisionDialog({
         toastManager.add(
           stackedThreadToast({
             type: "error",
-            title: gt("Could not keep this candidate"),
-            description: gt("Refresh the arena and try again."),
+            title: gt`Could not keep this candidate`,
+            description: gt`Refresh the arena and try again.`,
           }),
         );
         return;
@@ -99,7 +99,7 @@ export function ArenaDecisionDialog({
         const result = await gitAction.run({
           actionId: newThreadId(),
           action: "commit_push_pr",
-          commitMessage: gt("Arena: {title}", { title: arena.title }),
+          commitMessage: gt`Arena: ${arena.title}`,
           threadId: candidate.threadId,
           projectId: arena.projectId,
         });
@@ -107,8 +107,8 @@ export function ArenaDecisionDialog({
           toastManager.add(
             stackedThreadToast({
               type: "error",
-              title: gt("Candidate kept, but the PR could not be created"),
-              description: gt("Open its thread and use the normal Git actions to retry."),
+              title: gt`Candidate kept, but the PR could not be created`,
+              description: gt`Open its thread and use the normal Git actions to retry.`,
             }),
           );
           onDone();
@@ -133,13 +133,12 @@ export function ArenaDecisionDialog({
       const toastId = toastManager.add(
         stackedThreadToast({
           type: "success",
-          title: prUrl === null ? gt("Candidate kept") : gt("Candidate kept and PR created"),
-          description:
-            prUrl ?? gt("Other candidates keep their branches and can be archived later."),
+          title: prUrl === null ? gt`Candidate kept` : gt`Candidate kept and PR created`,
+          description: prUrl ?? gt`Other candidates keep their branches and can be archived later.`,
           ...(archived.length > 0
             ? {
                 actionProps: {
-                  children: gt("Undo archive"),
+                  children: gt`Undo archive`,
                   onClick: () => {
                     for (const threadId of archived) {
                       void unarchive({ environmentId, input: { threadId } });
@@ -162,11 +161,9 @@ export function ArenaDecisionDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogPopup className="sm:max-w-lg">
         <DialogHeader>
-          <DialogTitle>{gt("Keep {label}?", { label: candidate.label })}</DialogTitle>
+          <DialogTitle>{gt`Keep ${candidate.label}?`}</DialogTitle>
           <DialogDescription>
-            {gt(
-              "This marks the candidate as the result of the arena. Other candidates keep their branches and changes.",
-            )}
+            {gt`This marks the candidate as the result of the arena. Other candidates keep their branches and changes.`}
           </DialogDescription>
         </DialogHeader>
 
@@ -174,20 +171,20 @@ export function ArenaDecisionDialog({
           <label className="flex cursor-pointer items-start gap-3 rounded-md border p-3 text-sm">
             <RadioGroupItem value="pr" disabled={!canCreatePr} className="mt-0.5" />
             <span className="min-w-0">
-              <span className="block font-medium">{gt("Create a pull request (recommended)")}</span>
+              <span className="block font-medium">{gt`Create a pull request (recommended)`}</span>
               <span className="mt-0.5 block text-xs text-muted-foreground">
                 {canCreatePr
-                  ? gt("Commits pending changes, pushes the branch, and opens a PR.")
-                  : gt("This candidate needs a worktree and source control access.")}
+                  ? gt`Commits pending changes, pushes the branch, and opens a PR.`
+                  : gt`This candidate needs a worktree and source control access.`}
               </span>
             </span>
           </label>
           <label className="flex cursor-pointer items-start gap-3 rounded-md border p-3 text-sm">
             <RadioGroupItem value="keep" className="mt-0.5" />
             <span className="min-w-0">
-              <span className="block font-medium">{gt("Keep the thread only")}</span>
+              <span className="block font-medium">{gt`Keep the thread only`}</span>
               <span className="mt-0.5 block text-xs text-muted-foreground">
-                {gt("You can create a PR from the thread later.")}
+                {gt`You can create a PR from the thread later.`}
               </span>
             </span>
           </label>
@@ -195,39 +192,40 @@ export function ArenaDecisionDialog({
 
         <label className="flex items-start justify-between gap-3 rounded-md border p-3 text-sm">
           <span className="min-w-0">
-            <span className="block font-medium">{gt("Archive the other candidates")}</span>
+            <span className="block font-medium">{gt`Archive the other candidates`}</span>
             <span className="mt-0.5 block text-xs text-muted-foreground">
               {runningLosers.length > 0
-                ? gt(
-                    "{count, plural, one {# candidate is still running and stays where it is.} other {# candidates are still running and stay where they are.}}",
+                ? gt`${plural(
                     { count: runningLosers.length },
-                  )
-                : gt("Their threads move to Archived. Branches and worktrees are kept.")}
+                    {
+                      one: part`${{ count: runningLosers.length }} candidate is still running and stays where it is.`,
+                      other: part`${{ count: runningLosers.length }} candidates are still running and stay where they are.`,
+                    },
+                  )}`
+                : gt`Their threads move to Archived. Branches and worktrees are kept.`}
             </span>
           </span>
           <Switch
             checked={archiveLosers}
             onCheckedChange={setArchiveLosers}
-            aria-label={gt("Archive the other candidates")}
+            aria-label={gt`Archive the other candidates`}
           />
         </label>
 
         {project === null ? null : (
-          <p className="text-xs text-muted-foreground">
-            {gt("Project: {project}", { project: project.title })}
-          </p>
+          <p className="text-xs text-muted-foreground">{gt`Project: ${project.title}`}</p>
         )}
 
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)} disabled={pending}>
-            {gt("Cancel")}
+            {gt`Cancel`}
           </Button>
           <Button onClick={() => void submit()} disabled={pending}>
             {pending
-              ? gt("Working…")
+              ? gt`Working…`
               : mode === "pr"
-                ? gt("Keep and create PR")
-                : gt("Keep this candidate")}
+                ? gt`Keep and create PR`
+                : gt`Keep this candidate`}
           </Button>
         </DialogFooter>
       </DialogPopup>

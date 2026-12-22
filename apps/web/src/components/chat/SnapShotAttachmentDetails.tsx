@@ -78,9 +78,11 @@ function snapShotIncludesAccessibility(source: SnapShotSource): boolean {
 
 export function SnapShotCopyButton({
   onCopy,
+  expanded = false,
   side = "top",
 }: {
   onCopy: () => Promise<void>;
+  expanded?: boolean;
   side?: "top" | "right" | "bottom" | "left";
 }) {
   const gt = useGT();
@@ -93,7 +95,7 @@ export function SnapShotCopyButton({
         render={
           <Button
             ref={ref}
-            aria-label={gt("Copy snapshot")}
+            aria-label={copied ? gt`Copied` : gt`Copy snapshot`}
             disabled={copied}
             onClick={(event) => {
               event.stopPropagation();
@@ -109,15 +111,15 @@ export function SnapShotCopyButton({
                   ),
               );
             }}
-            size="xs"
-            variant="ghost-muted"
+            size={expanded ? "icon" : "xs"}
+            variant={expanded ? "media-action" : "ghost-muted"}
           />
         }
       >
         {copied ? (
-          <CheckIcon className="size-3 text-primary" aria-hidden="true" />
+          <CheckIcon className={expanded ? undefined : "size-3 text-primary"} aria-hidden="true" />
         ) : (
-          <CopyIcon className="size-3" aria-hidden="true" />
+          <CopyIcon className={expanded ? undefined : "size-3"} aria-hidden="true" />
         )}
       </TooltipTrigger>
       <TooltipPopup side={side}>
@@ -130,11 +132,13 @@ export function SnapShotCopyButton({
 export function SnapShotContentsButton({
   source,
   className,
+  expanded = false,
   side = "top",
   onCopySnapshot,
 }: {
   source: SnapShotSource;
   className?: string;
+  expanded?: boolean;
   side?: "top" | "right" | "bottom" | "left";
   onCopySnapshot?: (() => Promise<void>) | undefined;
 }) {
@@ -142,7 +146,7 @@ export function SnapShotContentsButton({
   const includesAccessibility = snapShotIncludesAccessibility(source);
   const ContentsIcon = includesAccessibility ? TextIcon : ImageIcon;
   const accessibilityDetails = snapShotAccessibilityDetails(source);
-  const tooltip = includesAccessibility ? gt("Accessibility data") : gt("No accessibility data");
+  const tooltip = includesAccessibility ? gt`Accessibility data` : gt`No accessibility data`;
 
   return (
     <Popover>
@@ -153,20 +157,18 @@ export function SnapShotContentsButton({
               render={
                 <Button
                   aria-label={
-                    includesAccessibility
-                      ? gt("View accessibility data")
-                      : gt("No accessibility data")
+                    includesAccessibility ? gt`View accessibility data` : gt`No accessibility data`
                   }
                   className={className}
                   onClick={(event) => event.stopPropagation()}
-                  size="icon-micro"
-                  variant="overlay"
+                  size={expanded ? "icon" : "icon-micro"}
+                  variant={expanded ? "media-action" : "overlay"}
                 />
               }
             />
           }
         >
-          <ContentsIcon className="size-3" aria-hidden="true" />
+          <ContentsIcon className={expanded ? undefined : "size-3"} aria-hidden="true" />
         </TooltipTrigger>
         <TooltipPopup side={side}>{tooltip}</TooltipPopup>
       </Tooltip>
@@ -238,8 +240,8 @@ export function SnapShotAttachmentDetails({
             onCopySnapshot={onCopySnapshot}
           />
         </div>
-        <div className="truncate text-3xs leading-3.5 text-white/70">
-          {source.windowTitle || gt("Captured window")}
+        <div dir="auto" className="truncate text-3xs leading-3.5 text-white/70">
+          {source.windowTitle || gt`Captured window`}
         </div>
       </div>
     </div>
