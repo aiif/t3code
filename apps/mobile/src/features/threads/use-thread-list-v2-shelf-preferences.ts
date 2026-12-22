@@ -18,7 +18,8 @@ export function useThreadListV2ShelfPreferences() {
     loaded && preferencesResult.value.threadListSnoozedShelfExpanded === true;
   const settledShelfExpanded = useAtomValue(settledShelfExpandedAtom);
   const setSettledShelfExpanded = useAtomSet(settledShelfExpandedAtom);
-  const workingShelfEnabled = loaded && preferencesResult.value.workingShelfEnabled === true;
+  // Older builds stored the Working shelf as on; done and working threads always lead the list.
+  const workingShelfEnabled = false;
   const workingShelfExpanded =
     loaded && preferencesResult.value.threadListWorkingShelfExpanded === true;
 
