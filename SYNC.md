@@ -8,6 +8,30 @@ merging; do not improvise a different process.
 Policy in one line: **absorb as much upstream change as possible; where a
 conflict touches fork behavior, this repository wins.**
 
+## Fork purpose and non-negotiable invariants
+
+This fork serves a single use case: **one developer moving between their own
+devices.** It is not a team, multi-tenant, or enterprise deployment. Every
+sync decision is judged against that use case first.
+
+- **Never merge mechanically.** Upstream's intent must be understood and
+  re-applied around fork behavior. A conflict-free hunk can still break this
+  fork if it changes assumptions the fork relies on, so review the seam list
+  and the affected flows, not just the files git flags as conflicted.
+- **Never conflict with existing fork behavior, especially auth.** Upstream's
+  login, session, pairing, token, or device-approval changes must not weaken,
+  replace, or duplicate the fork's existing personal auth/session design. If
+  upstream's auth change does not fit the fork's simple model, keep the fork's
+  behavior and adapt only the unrelated upstream intent.
+- **No security theatre or team features.** Do not add auth lock-down,
+  approval gates, role/permission machinery, team accounts, or similar
+  "hardening" to this fork. The owner explicitly does not want them; they are
+  friction for a solo developer using their own devices.
+- **Keep the existing simple design.** Prefer the smallest change that
+  preserves current behavior. Do not introduce new abstraction, configuration,
+  or compatibility layers just because upstream did. If a fork behavior is
+  intentionally simpler than upstream, that simplicity wins.
+
 ## Before you start
 
 - Merge on `main` with a clean tree. Commit or stash other work first.
@@ -79,15 +103,20 @@ personal-network project; read it for context, never commit it.
      definitions): union both sides' entries.
    - Everything else: absorb upstream's version, then re-apply only the fork
      lines it displaced, using the recognition criteria above. The fork wins
-     only where its behavior is actually at stake.
+     only where its behavior is actually at stake. Pay particular attention to
+     auth/session paths, even when git reports no textual conflict: if
+     upstream's change would add lock-down or break the solo-developer
+     multi-device flow, keep the fork's simple behavior and say so in the
+     report.
 
 4. Check: `vp run check:changed`, plus the focused suites for every seam you
    touched in step 3.
 
 5. Commit the merge (suggested title: `chore(sync): absorb upstream/main
    through <date>`). Report to the owner: conflicts resolved, migration
-   renumbers performed, DB repairs recorded, check results. Do not push unless
-   the owner asks.
+   renumbers performed, DB repairs recorded, check results, and every place
+   where upstream's change was deliberately not taken to protect the fork's
+   simple solo-device auth model. Do not push unless the owner asks.
 
 ## Migration id collision rule
 
