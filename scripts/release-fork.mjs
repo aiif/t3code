@@ -8,8 +8,8 @@ Usage: node scripts/release-fork.mjs --version <x.y.z> [options]
 Options:
   --version <x.y.z>   Version to tag, without the leading v
   --tag <vX.Y.Z>      Tag to create; overrides --version
-  --macos             Build the macOS arm64 DMG for this release
-  --no-macos          Skip the macOS arm64 DMG for this release
+  --macos             Build the macOS x64 DMG for this release
+  --no-macos          Skip the macOS x64 DMG for this release
   --dispatch          Also dispatch the workflow; use only when a tag push could not run it
   --dry-run           Print the steps without changing anything
   --repo <owner/name> GitHub repository (default aiif/t3code)

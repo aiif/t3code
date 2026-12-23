@@ -1,4 +1,4 @@
-# Fork releases: Windows x64 and Android arm64 (macOS opt-in)
+# Fork releases: Windows x64 and Android arm64 (macOS x64 opt-in)
 
 > Fork-only procedure. The upstream release train is [`release.md`](./release.md);
 > it publishes six desktop targets, CLI archives, npm, web, and mobile store builds
@@ -11,8 +11,8 @@
 - Native Android arm64 APK (`T3-Code-<version>-android-arm64.apk`) for `arm64-v8a`,
   which covers current flagship phones such as Xiaomi's Snapdragon models
 
-macOS arm64 is opt-in. Set the repository variable `T3CODE_FORK_BUILD_MACOS=1` to
-also build `T3-Code-<version>-arm64.dmg` and publish `latest-mac.yml`. With the
+macOS x64 (Intel) is opt-in. Set the repository variable `T3CODE_FORK_BUILD_MACOS=1`
+to also build `T3-Code-<version>-x64.dmg` and publish `latest-mac.yml`. With the
 variable unset, the macOS job is skipped and existing macOS installs get no new
 updater manifest from that release.
 
@@ -196,5 +196,5 @@ at your relay origin remains the admin console.
 - If the Android job fails after code changes, run it locally with
   `pnpm --filter @t3tools/mobile exec expo prebuild --clean --platform android --no-install`
   before looking at Gradle.
-- The macOS job builds an unsigned arm64 DMG when Apple secrets are absent; Gatekeeper
+- The macOS job builds an unsigned x64 DMG when Apple secrets are absent; Gatekeeper
   warns on first open.
