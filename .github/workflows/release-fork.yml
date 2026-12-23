@@ -185,8 +185,8 @@ jobs:
       ref: ${{ github.sha }}
       release_channel: stable
       label: macOS x64
-      # GitHub-hosted macos-15 is arm64; release-desktop cross-builds x64 with Rosetta.
-      runner: macos-15
+      # GitHub-hosted macos-26 is arm64; release-desktop cross-builds x64 with Rosetta.
+      runner: macos-26
       platform: mac
       target: dmg
       arch: x64
