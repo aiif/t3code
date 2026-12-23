@@ -93,7 +93,8 @@ class T3NativeControlsModule : Module() {
       activity.startActivity(intent)
     }
 
-    AsyncFunction("saveImageToLibrary") { uri: String, mimeType: String, name: String ->
+    // Off the shared module queue: copying a long video must not hold up other native calls.
+    AsyncFunction("saveToMediaLibrary").Coroutine { uri: String, mimeType: String, name: String ->
       val context = appContext.reactContext ?: error("The app is not active.")
       if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
         withContext(Dispatchers.IO) { saveToMediaLibrary(context, Uri.parse(uri), mimeType, name) }
