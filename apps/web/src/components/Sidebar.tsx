@@ -41,6 +41,7 @@ import {
   createMemoizedSettledThreadSorter,
   deriveThreadListShelves,
   partitionThreadList,
+  personalActiveDropTarget,
   PROJECT_FOLDER_PREVIEW_COUNT,
   resolveOlderSettledScopes,
   searchThreadList,
@@ -2643,8 +2644,11 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
   const dragActivationY = dragState?.activationY;
   // What dropping the dragged row on `overId` does. Null when the drop changes nothing.
   const planDrop = (activeKey: string, overId: string) => {
-    const target = resolveSidebarDropTarget(sidebarListItems, activeKey, overId);
-    if (target === null) return null;
+    const dropTarget = resolveSidebarDropTarget(sidebarListItems, activeKey, overId);
+    if (dropTarget === null) return null;
+    const target = workingShelfEnabled
+      ? dropTarget
+      : personalActiveDropTarget(dropTarget, activeKey, threadByKey);
     const outline = groupOutlines.get(activeKey);
     if (outline) {
       const pinned = target.section === "pinned";

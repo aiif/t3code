@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { editedThreadGroup, groupDraft, threadGroupEdits } from "../threadGroupEditor.ts";
 import { previewThreads } from "../threadRowPreviewThreads.ts";
 import { threadGroupEditTargets } from "./threadGroups.ts";
+import { computeThreadMoveAvailability, createThreadMovePlanner } from "./threadOrder.ts";
 import { sortActiveThreadsByOrderKey } from "./threadSort.ts";
 // Import through the same entry as the apps so threadList.ts initializes before threadListLayout.ts.
 import {
@@ -60,6 +61,66 @@ it("keeps flat project-folder rows in send order when threads share a hidden gro
   expect(activeThreads.map((row) => row.id)).toEqual(["latest", "middle-grouped", "older-grouped"]);
 });
 
+it("lists Done, then working, then the rest with Working off, and moves only within a status", () => {
+  const at = (minute: number) => `2026-06-01T00:0${minute}:00.000Z`;
+  const row = (id: string, activeOrderKey: string, state: "done" | "working" | "read") => ({
+    // The sample runs and waits for input; without the request it is a working thread.
+    ...active!,
+    hasPendingUserInput: false,
+    id: ThreadId.make(id),
+    group: null,
+    activeOrderKey,
+    ...(state === "working"
+      ? {}
+      : {
+          runtime: null,
+          latestRun: { ...active!.latestRun!, status: "completed" as const, completedAt: at(2) },
+          lastVisitedAt: state === "done" ? at(1) : at(3),
+        }),
+  });
+  const threads = [
+    row("read-1", "b", "read"),
+    row("working-1", "d", "working"),
+    row("read-2", "f", "read"),
+    row("done-1", "h", "done"),
+    row("working-2", "j", "working"),
+    row("done-2", "l", "done"),
+  ];
+  const ordered = getThreadListOrderedSection({ threads, section: "active", now: NOW });
+  expect(ordered.map((thread) => thread.id)).toEqual([
+    "done-1",
+    "done-2",
+    "working-1",
+    "working-2",
+    "read-1",
+    "read-2",
+  ]);
+  const { items } = buildThreadListItems({
+    threads,
+    environmentId: null,
+    searchQuery: "",
+    now: NOW,
+    workingShelfEnabled: false,
+  });
+  expect(items.map((item) => item.thread.id)).toEqual(ordered.map((thread) => thread.id));
+
+  const input = {
+    ordered,
+    allThreads: threads,
+    section: "active" as const,
+    reorderableEnvironmentIds: new Set([active!.environmentId]),
+  };
+  const key = (id: string) => `${active!.environmentId}:${id}`;
+  const plan = createThreadMovePlanner(input);
+  // Neighbors with another status have unrelated keys. Using them would rewrite every saved key.
+  expect(plan(key("working-1"), "up")).toBeNull();
+  expect(plan(key("read-2"), { targetId: key("done-1"), placement: "before" })).toEqual([
+    { id: key("read-2"), orderKey: expect.any(String) },
+  ]);
+  const availability = computeThreadMoveAvailability(input);
+  expect(availability.get(key("working-1"))).toEqual({ canMoveUp: false, canMoveDown: true });
+  expect(availability.get(key("done-2"))).toEqual({ canMoveUp: true, canMoveDown: false });
+});
 it("swaps Snooze into full swipe without promoting the second button when snooze is gated", () => {
   const swipes = changeThreadSwipe(DEFAULT_THREAD_SWIPES, "full", "snooze");
   expect(swipes).toEqual({ full: "snooze", secondary: "settle" });

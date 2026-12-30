@@ -2,6 +2,7 @@ import type { EnvironmentId } from "@t3tools/contracts";
 import { mSource, msg, type M } from "gt-i18n";
 
 import type { EnvironmentThreadShell } from "./models.ts";
+import { personalActiveStatusTier, type ActiveStatusRow } from "./personalActiveStatusOrder.ts";
 import { effectiveSnoozed } from "./threadSettled.ts";
 import {
   activeOrderKeyAt,
@@ -61,7 +62,8 @@ export type OrderRow = Pick<
 > &
   // A group member's move is dated, so it does not drag members created before it.
   Partial<Pick<EnvironmentThreadShell, "activeOrderAt">> &
-  Partial<Pick<EnvironmentThreadShell, "group">>;
+  Partial<Pick<EnvironmentThreadShell, "group">> &
+  ActiveStatusRow;
 
 /**
  * The list keeps a group's members together at its first member's place, so
@@ -168,12 +170,37 @@ export function createThreadMovePlanner(input: {
       .filter((row) => input.reorderableEnvironmentIds.has(row.environmentId))
       .map(rowId),
   );
+  const tierById =
+    input.section === "active"
+      ? new Map(
+          [...(input.allThreads ?? []), ...input.ordered].map(
+            (row) => [rowId(row), personalActiveStatusTier(row)] as const,
+          ),
+        )
+      : null;
   return (movedId: string, direction: ThreadMoveDestination) => {
     if (!writableIds.has(movedId)) return null;
-    const step = resolveStep(input.ordered, movedId, direction);
+    // Active lists by status first, so a move only orders threads that share the moved status.
+    const isPeer = (id: string) => tierById === null || tierById.get(id) === tierById.get(movedId);
+    const step = resolveStep(
+      typeof direction === "string"
+        ? input.ordered.filter((row) => isPeer(rowId(row)))
+        : input.ordered,
+      movedId,
+      direction,
+    );
     if (step === null) return null;
-    const nextIds = threadOrderAfterMove(orderedIds, step.movedId, step.destination);
-    if (nextIds === null) return null;
+    const peerIds = orderedIds.filter(isPeer);
+    const nextIds = threadOrderAfterMove(
+      typeof direction === "string" ? peerIds : orderedIds,
+      step.movedId,
+      step.destination,
+    )?.filter(isPeer);
+    if (
+      nextIds === undefined ||
+      (nextIds.length === peerIds.length && nextIds.every((id, index) => id === peerIds[index]))
+    )
+      return null;
     const assignments = planPinnedReorder({
       orderedIds: nextIds,
       keysById,
@@ -204,6 +231,23 @@ export function computeThreadMoveAvailability(input: {
 }): Map<string, ThreadMoveAvailability> {
   const result = new Map<string, ThreadMoveAvailability>();
   if (input.pendingOrder != null) return result;
+  if (input.section === "active") {
+    const tiers = new Map<number, OrderRow[]>();
+    for (const row of input.ordered) {
+      const tier = personalActiveStatusTier(row);
+      const peers = tiers.get(tier);
+      if (peers) peers.push(row);
+      else tiers.set(tier, [row]);
+    }
+    if (tiers.size > 1) {
+      const allThreads = input.allThreads ?? input.ordered;
+      return new Map(
+        [...tiers.values()].flatMap((ordered) => [
+          ...computeThreadMoveAvailability({ ...input, ordered, allThreads }),
+        ]),
+      );
+    }
+  }
   const rows = input.ordered;
   if (rows.length < 2) {
     for (const row of rows) result.set(rowId(row), { canMoveUp: false, canMoveDown: false });

@@ -265,6 +265,8 @@ type SidebarDropTarget = {
   readonly section: "pinned" | "active" | "settled";
   readonly pinnedOrder: readonly string[];
   readonly activeOrder: readonly string[];
+  /** Set when Active lists several statuses: the threads whose keys order the dropped one. */
+  readonly activePeers?: readonly string[];
   /** The headings and threads of the target section, in the order the drop gives them. */
   readonly rows: readonly string[];
   /** The group the dropped thread ends in. */
@@ -577,7 +579,14 @@ export function planSidebarThreadDrop(input: {
   readonly supportsSettlement?: boolean;
   readonly target: Pick<
     SidebarDropTarget,
-    "section" | "pinnedOrder" | "activeOrder" | "bounds" | "heir" | "above" | "stays"
+    | "section"
+    | "pinnedOrder"
+    | "activeOrder"
+    | "activePeers"
+    | "bounds"
+    | "heir"
+    | "above"
+    | "stays"
   >;
   readonly pinnedOrder: readonly string[];
   readonly pinnedKeysById: ReadonlyMap<string, string | null | undefined>;
@@ -717,7 +726,7 @@ export function planSidebarThreadDrop(input: {
       ) {
         return { kind: "none" };
       }
-      const assignments = arrange(order, activeKeysById);
+      const assignments = arrange(target.activePeers ?? order, activeKeysById);
       if (assignments === null) return { kind: "none" };
       return {
         kind: "move-active",

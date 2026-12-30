@@ -16,6 +16,7 @@ import {
   type ThreadSearchShell,
 } from "./threadSearch.ts";
 import { adjacentGroupMembers, placePinnedGroups } from "./threadGroups.ts";
+import { personalActiveStatusOrder } from "./personalActiveStatusOrder.ts";
 import { effectiveSnoozed } from "./threadSettled.ts";
 import { isShownUnderParent, movedThreadCopyKeys } from "./threadShell.ts";
 import {
@@ -188,7 +189,9 @@ export type PartitionableThread = Pick<
   | "updatedAt"
   | "activeOrderKey"
 > & {
-  readonly source?: Pick<EnvironmentThreadShell["source"], "pendingRuntimeRequest">;
+  readonly lastVisitedAt?: EnvironmentThreadShell["lastVisitedAt"];
+  readonly source?: Pick<EnvironmentThreadShell["source"], "pendingRuntimeRequest"> &
+    Partial<Pick<EnvironmentThreadShell["source"], "latestRunQuiet">>;
 };
 
 export interface PartitionThreadListInput<T extends PartitionableThread> {
@@ -283,13 +286,15 @@ export function partitionThreadList<T extends PartitionableThread>(
   // Project folders show flat rows, so hidden groups must not change send order.
   const activeThreads = input.sortActiveBySend
     ? sortWorkingThreadsBySend(active)
-    : adjacentGroupMembers(
-        workingShelfEnabled
-          ? sortInboxThreadsByReturn(active, input.inboxReturnAt, visibleThreads)
-          : (input.sortSections?.active(active, visibleThreads) ??
-              sortActiveThreadsByOrderKey(active, undefined, visibleThreads)),
-        true,
-      );
+    : workingShelfEnabled
+      ? adjacentGroupMembers(
+          sortInboxThreadsByReturn(active, input.inboxReturnAt, visibleThreads),
+          true,
+        )
+      : personalActiveStatusOrder(
+          input.sortSections?.active(active, visibleThreads) ??
+            sortActiveThreadsByOrderKey(active, undefined, visibleThreads),
+        );
   const workingThreads = adjacentGroupMembers(sortWorkingThreadsBySend(working), true);
   const snoozedByWake = sortSnoozedThreads(snoozed);
   const snoozedThreads = adjacentGroupMembers(snoozedByWake, true);
@@ -531,3 +536,7 @@ export function resolveOlderSettledScopes(input: {
 }
 
 export * from "./threadListLayout.ts";
+export {
+  personalActiveDropTarget,
+  personalActiveStatusOrder,
+} from "./personalActiveStatusOrder.ts";
